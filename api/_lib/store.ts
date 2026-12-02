@@ -1,4 +1,5 @@
 import type { Message } from '../../src/core/types';
+import { kindLookup } from '../../src/kinds/lookup';
 
 export interface BoardStore {
   put(m: Message, now: number): Promise<'stored' | 'duplicate'>;
@@ -16,9 +17,14 @@ export interface BoardStore {
 /** Most live messages the whole board holds. Past it the oldest ingested are evicted first. */
 export const GLOBAL_LIVE_CAP = 5000;
 
-/** What the public list may show: drill mode shows unsealed drill messages of any kind; otherwise unsealed notices. */
+/**
+ * What the public list may show: drill mode shows unsealed drill messages of any kind; otherwise unsealed
+ * messages of public-information kinds. A kind that cannot be sealed (notice, roadclosed, ...) is public by
+ * nature, so a new kind added through the kind kit needs no change here.
+ */
+export const isPublicKind = (kind: string): boolean => kindLookup.byId(kind)?.allowSealed === false;
 export const isPublicEntry = (m: Message, drillOnly: boolean): boolean =>
-  m.tag === null && (drillOnly ? m.drill : m.kind === 'notice');
+  m.tag === null && (drillOnly ? m.drill : isPublicKind(m.kind));
 
 /** Plain code-unit comparison; unlike localeCompare it does not depend on the runtime's locale. */
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
