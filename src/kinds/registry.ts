@@ -2,8 +2,9 @@
 import type { KindDefinition } from './contract';
 import { needKind } from './need';
 import { noticeKind } from './notice';
+import { replyKind } from './reply';
 import { safeKind } from './safe';
 
-export const KINDS: readonly KindDefinition[] = [needKind, noticeKind, safeKind];
+export const KINDS: readonly KindDefinition[] = [needKind, noticeKind, replyKind, safeKind];
 export const kindById = (id: string): KindDefinition | undefined => KINDS.find((k) => k.id === id);
 export const kindByCode = (code: number): KindDefinition | undefined => KINDS.find((k) => k.code === code);

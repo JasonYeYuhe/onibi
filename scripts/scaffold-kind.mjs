@@ -29,7 +29,7 @@ const code = Number(f.code);
 if (!Number.isInteger(code) || code < 1 || code > 255) { console.error('code must be an integer 1..255'); process.exit(1); }
 
 const kindsDir = `${root}/src/kinds`;
-const isKindFile = (x) => x.endsWith('.ts') && !/^(contract|registry)\.ts$|\.test\.ts$/.test(x);
+const isKindFile = (x) => x.endsWith('.ts') && !/^(contract|registry|lookup)\.ts$|\.test\.ts$/.test(x);
 for (const file of readdirSync(kindsDir)) {
   if (!isKindFile(file) || file === `${f.id}.ts`) continue;
   const other = /code:\s*(\d+)/.exec(readFileSync(`${kindsDir}/${file}`, 'utf8'));
