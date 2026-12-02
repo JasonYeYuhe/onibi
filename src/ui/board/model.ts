@@ -1,0 +1,99 @@
+// Pure helpers behind the board screen: decode what the gateway returned, open family messages locally,
+// describe ages. Nothing here touches React or the clock.
+import { decodeMessage, deriveFamilyKeys, open, FAMILY_PBKDF2_ITERATIONS, toHex, type Message } from '../../core';
+import { kindLookup } from '../../kinds/lookup';
+import type { GatewayClient, GatewayError } from '../../app/gatewayClient';
+
+export interface Notice {
+  id: string;
+  kind: string;
+  text: string;
+  name: string | null;
+  place: string | null;
+  createdAt: number;
+  drill: boolean;
+}
+
+export interface FamilyItem {
+  id: string;
+  kind: string;
+  text: string;
+  name: string | null;
+  createdAt: number;
+}
+
+/** Decodes and fully verifies; anything that does not verify is dropped, never shown. */
+export function decodeWire(list: Uint8Array[]): Message[] {
+  const out: Message[] = [];
+  for (const bytes of list) {
+    const r = decodeMessage(bytes, kindLookup);
+    if (r.ok) out.push(r.message);
+  }
+  return out;
+}
+
+export type NoticesResult =
+  | { status: 'ok'; drillOnly: boolean; notices: Notice[] }
+  | { status: 'offline' }
+  | { status: 'error'; error: GatewayError };
+
+const failure = (error: GatewayError): { status: 'offline' } | { status: 'error'; error: GatewayError } =>
+  error.kind === 'offline' || error.kind === 'timeout' ? { status: 'offline' } : { status: 'error', error };
+
+export async function loadNotices(client: GatewayClient, place?: string): Promise<NoticesResult> {
+  const r = await client.byPlace(place?.trim() || undefined);
+  if (!r.ok) return failure(r.error);
+  const notices: Notice[] = decodeWire(r.value.messages)
+    // Sealed messages are not readable here; they are reached only through a passphrase.
+    .filter((m) => m.tag === null && typeof m.payload === 'string')
+    .map((m) => ({ id: m.id, kind: m.kind, text: m.payload as string, name: m.name, place: m.place, createdAt: m.createdAt, drill: m.drill }))
+    .sort((a, b) => b.createdAt - a.createdAt);
+  return { status: 'ok', drillOnly: r.value.drillOnly, notices };
+}
+
+export type FamilyResult =
+  | { status: 'found'; items: FamilyItem[] }
+  /** Nothing opened. A wrong passphrase looks exactly like an empty board. */
+  | { status: 'nothing' }
+  | { status: 'empty-passphrase' }
+  | { status: 'offline' }
+  | { status: 'error'; error: GatewayError };
+
+/**
+ * Derives the tag locally, fetches by tag, opens each message locally. The passphrase never leaves the phone.
+ * `iterations` exists for tests; the app always uses the default, which must match what the engine seals with.
+ */
+export async function lookupFamily(
+  client: GatewayClient,
+  passphrase: string,
+  iterations: number = FAMILY_PBKDF2_ITERATIONS,
+): Promise<FamilyResult> {
+  if (passphrase.normalize('NFKC').trim().length === 0) return { status: 'empty-passphrase' };
+  const keys = await deriveFamilyKeys(passphrase, iterations);
+  const r = await client.byTag(toHex(keys.tag));
+  if (!r.ok) return failure(r.error);
+  const items: FamilyItem[] = [];
+  for (const m of decodeWire(r.value)) {
+    if (m.tag === null || toHex(m.tag) !== toHex(keys.tag) || !(m.payload instanceof Uint8Array)) continue;
+    const text = await open(keys, m.payload);
+    if (text !== null) items.push({ id: m.id, kind: m.kind, text, name: m.name, createdAt: m.createdAt });
+  }
+  items.sort((a, b) => a.createdAt - b.createdAt);
+  return items.length > 0 ? { status: 'found', items } : { status: 'nothing' };
+}
+
+export type Age = { unit: 'now' } | { unit: 'minutes' | 'hours' | 'days'; n: number };
+
+/** Rounded down; a clock a little behind the author's shows "just now", never a negative age. */
+export function ageOf(nowSeconds: number, createdAt: number): Age {
+  const s = Math.max(0, nowSeconds - createdAt);
+  if (s < 60) return { unit: 'now' };
+  if (s < 3600) return { unit: 'minutes', n: Math.floor(s / 60) };
+  if (s < 86400) return { unit: 'hours', n: Math.floor(s / 3600) };
+  return { unit: 'days', n: Math.floor(s / 86400) };
+}
+
+/** Key and variables for `t()`. */
+export function ageKey(a: Age): { key: string; vars?: { n: number } } {
+  return a.unit === 'now' ? { key: 'board.age.now' } : { key: `board.age.${a.unit}`, vars: { n: a.n } };
+}

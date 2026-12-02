@@ -1,0 +1,13 @@
+{
+  "sync.idle": "Not synced yet",
+  "sync.syncing": "Syncing…",
+  "sync.offline": "Offline",
+  "sync.nothing": "Nothing new",
+  "sync.delivered": "Delivered {n} flames",
+  "sync.delivered.one": "Delivered 1 flame",
+  "sync.received": "Received {n} replies",
+  "sync.received.one": "Received 1 reply",
+  "sync.both": "Delivered {delivered}, received {received}",
+  "sync.interrupted": "Signal dropped part-way. Delivered {delivered}, received {received}.",
+  "sync.error": "The board could not be reached properly. Delivered {delivered}, received {received}."
+}
