@@ -36,7 +36,8 @@ test('with Drill on, finding signal uploads a non-empty bundle once per press', 
   expect(uploads).toHaveLength(1);
   expect(uploads[0]?.method).toBe('POST');
   expect(uploads[0]?.bytes).toBeGreaterThan(0);
-  expect(calls.some((c) => c.path === '/api/board')).toBe(true);
+  // The board is read after the upload and the pull pages finish, so wait for it rather than assert at once.
+  await expect.poll(() => calls.some((c) => c.path === '/api/board')).toBe(true);
 });
 
 test('with Drill off, nothing is uploaded and the strip is simulated', async ({ page }) => {

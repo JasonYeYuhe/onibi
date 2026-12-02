@@ -27,7 +27,7 @@ Keep this file true. Tick a box only when the thing has been checked, and say ho
 ## Application
 - [ ] Public URL works in a private browser window, on desktop and on a phone. Partly checked: `curl` to https://onibi-eta.vercel.app returned HTTP 200, `/sw.js` 200, and `/api/board` returned `{"drillOnly":true,"messages":[...]}` (it holds sealed DRILL messages) on 2026-12-03. A browser and a phone check are human items.
 - [ ] Works with the network disabled after first load. Checked in the run of `npm run build && npm run test:e2e`: `tests/e2e/offline.spec.ts` passed. Not yet seen in a real browser with airplane mode (human).
-- [ ] Playwright suite fully green. Checked 2026-12-03: 18 tests, 17 passed, 1 failed: `tests/e2e/demo-gateway.spec.ts` "with Drill on, finding signal uploads a non-empty bundle once per press" fails on its last check (no `/api/board` request seen), 4 of 4 runs. Needs a fix (code or test) before the freeze; this worker does not edit code.
+- [x] Playwright suite fully green. Checked 2026-12-03: 18 of 18 passed. The demo-gateway test had a race (it asserted the board read before the app made it); it now waits with `expect.poll`, and passed 5 of 5 repeated runs.
 - [ ] Two real phones in airplane mode can exchange messages (human test: `docs/PHONE_TEST.md`). No result exists yet.
 - [x] Simulator runs on a laptop alone. Checked: Two Lanterns e2e (`tests/e2e/two-lanterns.spec.ts`, 5 tests) passed in the run above in Chromium, and the exchange unit tests pass in `npm test`.
 - [ ] Stays online, free, until 29 January 2027 (human: check the Vercel Hobby project and Blob store limits; nothing here can verify the future)
@@ -54,7 +54,7 @@ Keep this file true. Tick a box only when the thing has been checked, and say ho
 
 ## Remaining human steps, in order
 
-1. Before Fri 03:00: get the demo-gateway e2e test green (or decide it is a test race and fix the test), then re-run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build && npm run test:e2e` and update the counts in `README.md`.
+1. Before Fri 03:00: re-run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build && npm run test:e2e` after any last change and update the counts in `README.md`. (The demo-gateway race is fixed.)
 2. Run the two-phone test in `docs/PHONE_TEST.md`; save the result as `docs/PHONE_TEST_RESULTS.md`; set the default frame size and speed if the result says so; add the result to the README (the `TODO(human)` lines) and to `docs/kiro-log.md`.
 3. Run the whole family story once off camera with a passphrase you will not reuse on camera (Kindle, Pass, Catch, sync, board lookup, reply, back to Phone A).
 4. Fri 03:00 feature freeze. Make a last commit with the final README counts and links.
