@@ -1,56 +1,61 @@
 # Two-phone test (for Jason)
 
-Goal: show that two real phones in airplane mode can pass a message, and find the frame size and speed that work. QR codes are read by a phone camera, and tests so far used perfect pixels only (`.kiro/specs/pwa/design.md`), so this test decides the defaults. Allow 30 minutes.
+Goal: show that two real phones in airplane mode can pass a message, and find the frame size and speed that work. QR codes are read by a phone camera, and tests so far used perfect pixels only (`.kiro/specs/pwa/design.md`), so this test decides the defaults (now "Code size" 480 bytes and "Animated Pass speed" 4 frames per second). No result exists yet; this is the open human test. Allow 30 minutes.
 
 You need: two phones (call them A and B, ideally one iPhone with Safari and one Android with Chrome), a laptop for the board, a room with normal light and one with dim light.
 
 ## Before you start (online)
 
-1. On both phones, open https://onibi-eta.vercel.app once while online. Wait for the landing page to finish loading. Accept nothing yet.
-2. iPhone: Safari only. Tap Share, then "Add to Home Screen", and open Onibi from the new icon. In Settings (inside Onibi), check the line about persistent storage. If it says storage is not persistent, note it in the table (iOS may evict an unused page's offline data).
-3. Both phones: open Settings, set the language you will use, and note the current speed (default 4 frames per second, adjustable 2 to 8).
+1. On both phones, open https://onibi-eta.vercel.app once while online. Wait for the landing page to finish loading. If an "Update now" banner appears later, press it only between tests, never during a Pass or Catch.
+2. Install prompt: on the Lantern screen, a one-time card "Add Onibi to your home screen" appears (a button on Android Chrome; the line "On iPhone: tap Share, then Add to Home Screen." on iPhone). On iPhone, use Safari, tap Share, then "Add to Home Screen", and open Onibi from the new icon. Note whether the card appeared. Then open Settings, find the card "Keep it on your phone" and press "Ask the phone to keep my data". Note the answer ("Done. The phone will keep your flames.", "The phone did not agree. ...", or "This browser cannot do that.") in the table; iOS may evict an unused page's offline data.
+3. Both phones: open Settings, set the language you will use under "Language", and note the current "Animated Pass speed" (default 4 frames per second, adjustable 2 to 8) and "Code size" (default "Medium", 480 bytes).
 4. Check each phone's date and time are correct (a clock more than one hour ahead makes the gateway reject your messages).
 
 ## Test 1: one message, one static code (must pass)
 
 1. Switch both phones to airplane mode. Do not turn Wi-Fi back on.
-2. Phone A: Kindle a short message (kind "safe", no passphrase). Open Pass.
+2. Phone A: open Kindle, pick "I'm safe", write a short line, leave the passphrase empty, press "Light the flame", then "Pass it to someone" (or open Pass).
 3. Phone B: open Catch and press "Start camera". Allow the camera when asked (permission only appears after the tap).
 4. Point B at A's screen, 15 to 25 cm away, screen brightness full on A.
-5. Expected: B shows a success state listing 1 flame. Phone B's Lantern shows it with 1 hop and "Signature valid".
+5. Expected: B shows the "Flames caught" card with "1 new" and a row with "1 hop". Phone B's Lantern shows the flame with "Signature valid". A single short message is one static code, so no frame counter appears.
 6. Repeat three times; note how many scans worked.
 
 ## Test 2: bundle of several messages (animated)
 
-1. Phone A: Kindle 4 to 6 messages, some `need` (urgent) and some `notice`. Open Pass: you should see an animated loop with a frame counter.
-2. Phone B: Catch. Expected: a progress count such as "3 of 9" rising until done, with a success list.
-3. Note how long it took and whether B had to "wait for the missing frame".
+1. Phone A: Kindle 4 to 6 messages, some "We need help" messages and some "Public notice" messages. Open Pass: you should see an animated loop and the text "frame n of total".
+2. Phone B: Catch. Expected: "{have} of {total} frames" rising until done, then the "Flames caught" card with a list.
+3. Note how long it took and whether B stayed on "Waiting for the first frame." or needed "Start over".
 4. Do it again in dim light.
 
 ## Test 3: family message and board (needs one phone online)
 
 1. Phone A (airplane mode): Kindle a message with a family passphrase. Pass it to B.
-2. Phone B: turn airplane mode off. Wait for the sync line: it should say it delivered flames. If it does not say so, note what it says.
-3. Laptop: open https://onibi-eta.vercel.app, go to the Board, type the same passphrase in the family box. Expected: the message appears. A wrong passphrase must show nothing.
-4. On the laptop, reply. Phone B syncs (stay online) and receives the reply, then carry it to A by Pass and Catch with both in airplane mode.
-5. Expected: the reply opens on A when you enter the passphrase on its card.
+2. Phone B: open the Lantern screen, then turn airplane mode off. The line under the cards reads "Offline" first. Wait for the sync line: it should read "Delivered 1 flame to the board at <time>". If the board already held other sealed messages it reads "Delivered 1 to the board, picked up N sealed to carry" instead. If it says anything else, note what it says.
+3. Laptop: open https://onibi-eta.vercel.app, go to Board, type the same passphrase in "Family passphrase" and press "Look up". Expected: "Opened on this phone: 1" and the message. A wrong passphrase must show "Nothing found. ...".
+4. On the laptop, write a reply under "Reply" and press "Send reply". Expected text: "The board has your reply. It reaches the shelter only when a phone with signal picks it up and carries it in." Phone B syncs (stay online; switching away from the page and back triggers a sync at once) and the line reads "Picked up 1 sealed flame to carry". Then carry it to A by Pass and Catch with both in airplane mode.
+5. Expected: on A's Lantern, the reply card reads "Sealed message" until you type the passphrase in "Family passphrase (合言葉)" and press "Unlock".
 
 ## Speed and frame size sweep
 
-The "Scan details" panel (Catch) and the "Code details" panel (Pass) are being added by another worker. Treat them generically: they show numbers about what the camera sees and what the code is. If a panel is missing in your build, note "panel missing" and go on.
+Both settings are on the sending phone's Settings screen: the card "Code size" has three choices ("Large code, easiest to scan" = 320 bytes, "Medium" = 480, the default, and "Small code, fewest frames" = 627), and the card "Animated Pass speed" is a slider from 2 to 8 frames per second. The receiving phone reads every size.
 
-1. On the sending phone, open Settings. Try frame size 320, then 480, then 627 bytes. (If Settings has no frame size control yet, note it and use the default.)
-2. For each frame size, try 2, 4 and 6 frames per second.
+Two panels show the numbers to copy:
+- Pass, "Code details": Frames, Bytes per frame (of limit), Frames per second, QR version, Modules, Module size (CSS px, code side), Device pixel ratio.
+- Catch, "Scan details": Reader (built-in BarcodeDetector or WASM ZXing), Read attempts per second, Last successful read, Frames seen, New frames, Ignored frames. Catch also offers "Torch" and "Zoom" when the camera supports them; note whether they helped.
+
+1. On the sending phone, open Settings and choose "Code size" 320, then 480, then 627.
+2. For each size, set "Animated Pass speed" to 2, then 4, then 6 frames per second.
 3. For each of the nine combinations, run Test 2 once and fill in the table.
-4. On every run, copy from the panels: the frame size, the QR version or module count, how many frames were scanned, how many were duplicates or rejected, and the time to finish.
+4. On every run, copy from the two panels: bytes per frame, QR version and modules, frames seen, new frames, ignored frames, and the time to finish.
 
 ## iPhone Safari notes
 
 - Camera: HTTPS only (the live site is). Tap "Start camera" yourself; Safari rejects a camera start that did not come from a tap. If you denied permission by mistake: Settings, Safari, Camera, set to Ask or Allow, then reload.
-- Add to Home Screen helps keep the offline data, but ask for persistence in Settings too. iOS can still clear a site's data after a long time unused; note whether the app opened offline after a day.
+- Add to Home Screen helps keep the offline data, but also press "Ask the phone to keep my data" in Settings. iOS can still clear a site's data after a long time unused; note whether the app opened offline after a day.
 - No vibration on iOS: look for the visual success state.
-- Password fields: check that Japanese IME conversion works in the passphrase field. The a11y review flagged this as untested (`docs/audits/a11y-i18n-review.md`). Note the result.
-- The screen should not dim during Pass or Catch (wake lock). Note if it does.
+- Password fields: check that Japanese IME conversion works in the "Family passphrase (合言葉, optional)" field on Kindle. The a11y review flagged this as untested (`docs/audits/a11y-i18n-review.md`). Note the result.
+- The screen should not dim during Pass or Catch (the camera code requests a wake lock). Note if it does.
+- Language: switch Settings to 日本語 once and repeat Test 1; note any string that is cut off or reads oddly (the Japanese has not had a native-speaker review).
 
 ## What to note down
 
