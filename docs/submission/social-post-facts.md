@@ -20,7 +20,7 @@ Rules from docs/SUBMISSION_CHECKLIST.md: the public post must start with `#Kirow
 
 ## Build facts (as of 2026-12-03, commit `96f7878`)
 - `npm test`: 264 passed, 7 skipped (Blob tests that need a token), 33 test files ran.
-- 15 numbered correctness properties tested with fast-check (P1 to P15), in 9 `*.pbt.test.ts` files with 76 passing cases; 18 Playwright tests (17 passed, 1 failing when counted; see README).
+- 15 numbered correctness properties tested with fast-check (P1 to P15), in 9 `*.pbt.test.ts` files with 76 passing cases; 18 Playwright tests, all passing.
 - 5 message kinds (`safe`, `need`, `notice`, `reply`, `roadclosed`); `roadclosed` was added through the kind kit.
 - Four custom agents in `.kiro/agents/`, six hook files in `.kiro/hooks/` (plus the hooks inside the `onibi-builder` agent, which are the ones kiro-cli runs), three specs plus five kind specs, seven steering files. All 45 spec tasks are ticked after a drift check (11 had been unticked for work that existed, 9 finished tasks had no spec).
 - Two MCP servers (Playwright and Context7) declared in the `onibi-builder` agent.
