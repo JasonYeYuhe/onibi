@@ -86,7 +86,7 @@ export function CatchScreen() {
           <p className="mb-3 font-mono">
             {added.length > 0 ? t('catch.done.added', { count: added.length }) : t('catch.done.none')}
             {known > 0 && <span className="block">{t('catch.done.known', { count: known })}</span>}
-            {rejected > 0 && <span className="block">{t('catch.done.rejected', { count: rejected })}</span>}
+            {rejected > 0 && <span className="block">{rejected === 1 ? t('catch.done.rejected.one') : t('catch.done.rejected', { count: rejected })}</span>}
           </p>
           {added.length > 0 && (
             <ul className="flex flex-col gap-2">

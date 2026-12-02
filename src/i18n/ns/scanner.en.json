@@ -7,6 +7,6 @@
   "scanner.error.permission-denied": "The camera is blocked. Allow camera access for this site in your browser settings, then tap Start camera again.",
   "scanner.error.no-camera": "No usable camera was found. Close other apps that use the camera and try again, or use a phone with a camera.",
   "scanner.error.insecure-context": "The camera only works on a secure (https) page. Open the app from its https address and try again.",
-  "scanner.error.unknown": "The camera did not start. Tap Start camera to try again.",
+  "scanner.error.unknown": "The camera stayed dark. Tap Start camera to try again.",
   "scanner.decoder.error": "The code reader did not load. Reload the page once while online, then try again."
 }

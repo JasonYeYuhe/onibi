@@ -11,6 +11,7 @@
   "catch.done.added": "新しく {count} 件",
   "catch.done.known": "{count} 件は既に持っていました",
   "catch.done.rejected": "{count} 件は確認できず、除きました",
+  "catch.done.rejected.one": "1 件は確認できず、除きました",
   "catch.done.none": "今回は新しいものはありません。",
   "catch.item.sealed": "封をされたメッセージ",
   "catch.item.hops": "{hops} ホップ",
