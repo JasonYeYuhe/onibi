@@ -8,7 +8,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // Prompt, not auto-reload: a silent reload could cut a QR transfer in half. See src/app/UpdateBanner.tsx.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'],
       workbox: {
         // Everything the app needs, including the self-hosted WASM decoder and fonts.

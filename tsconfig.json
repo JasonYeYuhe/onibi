@@ -11,7 +11,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client", "vite-plugin-pwa/vanillajs"]
   },
   "include": ["src", "api", "server", "tests", "scripts", "vite.config.ts", "vitest.config.ts"]
 }
