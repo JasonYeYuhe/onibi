@@ -21,5 +21,13 @@
   "settings.wipe.confirm": "この端末のすべてを本当に消しますか？",
   "settings.wipe.yes": "はい、すべて消す",
   "settings.wipe.cancel": "いいえ、残す",
-  "settings.wipe.done": "すべて消しました。"
+  "settings.wipe.done": "すべて消しました。",
+  "settings.frame.title": "コードの大きさ",
+  "settings.frame.explain": "変わるのは自分が表示するコードだけです。どの大きさでも読み取れます。",
+  "settings.frame.320": "大きいコード・いちばん読み取りやすい",
+  "settings.frame.320.explain": "マス目が大きく枚数は増えます。古いカメラ、暗い場所、手ぶれに向いています。",
+  "settings.frame.480": "ふつう",
+  "settings.frame.480.explain": "マス目の大きさと枚数のバランスがよく、多くの端末はまずこれで十分です。",
+  "settings.frame.627": "小さいコード・枚数がいちばん少ない",
+  "settings.frame.627.explain": "マス目は小さく、送るのは最速です。よいカメラ、安定した手、明るさが必要です。"
 }

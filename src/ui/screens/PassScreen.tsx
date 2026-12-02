@@ -10,13 +10,14 @@ import { Card } from '../Card';
 import { Ghost } from '../Ghost';
 import { QrLoop } from '../components/QrLoop';
 import { QrView } from '../components/QrView';
-import { countKinds } from '../passcatch/helpers';
+import { base45Bytes, countKinds, qrLayout } from '../passcatch/helpers';
+import { DetailsPanel } from '../passcatch/DetailsPanel';
 
 /** Pass: show the bundle as one static QR or a looping animation. */
 export function PassScreen() {
   const lantern = useLantern();
   const items = useLanternItems();
-  const { fps } = useLanternSettings();
+  const { fps, frameBytes } = useLanternSettings();
   const locale = useLocale();
   const [showing, setShowing] = useState(true);
   // Stop and Start swap places; move focus to whichever appears, but not on first render.
@@ -48,6 +49,9 @@ export function PassScreen() {
     const ids = new Set(plan.messageIds);
     return countKinds(items.filter((i) => ids.has(i.id)).map((i) => i.kind));
   }, [items, plan.messageIds]);
+
+  // Largest frame (the first is always full unless there is only one): its QR size is the hardest one to read.
+  const layout = useMemo(() => (frames.length > 0 ? qrLayout(frames[0] as string) : null), [frames]);
 
   const heading = <h1 className="text-2xl font-semibold">{t('route.pass.title')}</h1>;
 
@@ -92,6 +96,20 @@ export function PassScreen() {
           {one ? <QrView text={frames[0] as string} label={t('pass.qr.label.one')} /> : <QrLoop frames={frames} fps={fps} />}
           {!one && <p className="text-center">{t('pass.brightness')}</p>}
           {!one && fps > 4 && <p className="text-center text-sm text-bone/80">{t('pass.flash')}</p>}
+          {layout && (
+            <DetailsPanel
+              title={t('pass.details.title')}
+              rows={[
+                [t('pass.details.frames'), String(frames.length)],
+                [t('pass.details.bytes'), `${base45Bytes(frames[0] as string)} / ${frameBytes}`],
+                [t('pass.details.fps'), one ? '-' : String(fps)],
+                [t('pass.details.version'), String(layout.version)],
+                [t('pass.details.modules'), `${layout.modules} × ${layout.modules}`],
+                [t('pass.details.scale'), `${layout.scale} px (${layout.px} px)`],
+                [t('pass.details.dpr'), String(typeof window === 'undefined' ? 1 : window.devicePixelRatio)],
+              ]}
+            />
+          )}
           <Button variant="quiet" ref={focusSwapped} onClick={() => toggle(false)}>
             {t('pass.stop')}
           </Button>

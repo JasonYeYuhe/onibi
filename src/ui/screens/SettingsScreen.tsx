@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t, setLocale, LOCALES, type Locale } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
 import { useLantern, useLanternSettings } from '../../app/LanternContext';
+import { FRAME_SIZES } from '../../core/framing';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { Ghost } from '../Ghost';
@@ -78,6 +79,33 @@ export function SettingsScreen() {
           />
         </label>
         <p className="mt-2 text-sm text-bone/80">{t('settings.fps.explain')}</p>
+      </Card>
+
+      <Card title={t('settings.frame.title')}>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="sr-only">{t('settings.frame.title')}</legend>
+          {FRAME_SIZES.map((n) => (
+            <label
+              key={n}
+              className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                settings.frameBytes === n ? 'border-2 border-bone bg-white/10' : 'border-bone/40'
+              }`}
+            >
+              <input
+                type="radio"
+                name="frameBytes"
+                className="mt-1 size-5 accent-fire"
+                checked={settings.frameBytes === n}
+                onChange={() => void lantern.updateSettings({ frameBytes: n })}
+              />
+              <span>
+                <span className="block font-semibold">{t(`settings.frame.${n}`)}</span>
+                <span className="block text-sm text-bone/80">{t(`settings.frame.${n}.explain`)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <p className="mt-2 text-sm text-bone/80">{t('settings.frame.explain')}</p>
       </Card>
 
       <Card title={t('settings.identity.title')}>

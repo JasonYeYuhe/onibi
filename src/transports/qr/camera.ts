@@ -47,12 +47,15 @@ export function startScanLoop(
   decoder: QrDecoder,
   onText: (text: string) => void,
   intervalMs = 120,
+  /** Called once per decode attempt, whether or not a code was found (diagnostics). */
+  onAttempt?: () => void,
 ): ScanLoop {
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tick = async () => {
     if (stopped) return;
     if (video.readyState >= 2 && video.videoWidth > 0) {
+      onAttempt?.();
       try {
         for (const t of await decoder.decode(video)) onText(t);
       } catch {
@@ -83,4 +86,42 @@ export async function acquireWakeLock(nav: Navigator = navigator): Promise<WakeH
     // denied (low battery, hidden tab): carry on without it
   }
   return { release: async () => {} };
+}
+
+/** What the camera track offers beyond the basics. Torch and zoom are not in the DOM lib types. */
+export interface TrackControls {
+  torch: boolean;
+  zoom: { min: number; max: number; step: number } | null;
+}
+
+/** Pure: read a MediaTrackCapabilities-like object defensively. Missing or odd values mean "not offered". */
+export function readTrackControls(caps: unknown): TrackControls {
+  const c = (caps ?? {}) as { torch?: unknown; zoom?: { min?: unknown; max?: unknown; step?: unknown } };
+  const z = c.zoom;
+  const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+  const zoom =
+    z && num(z.min) && num(z.max) && z.max > z.min ? { min: z.min, max: z.max, step: num(z.step) && z.step > 0 ? z.step : 0.1 } : null;
+  return { torch: c.torch === true, zoom };
+}
+
+/** Controls for the first video track of a stream; nothing offered where getCapabilities is missing. */
+export function streamControls(stream: MediaStream | null | undefined): TrackControls {
+  const track = stream?.getVideoTracks()[0];
+  return readTrackControls(typeof track?.getCapabilities === 'function' ? track.getCapabilities() : null);
+}
+
+/** Apply torch and/or zoom to the first video track. Resolves false when the browser refuses. */
+export async function applyTrackSettings(
+  stream: MediaStream | null | undefined,
+  settings: { torch?: boolean; zoom?: number },
+): Promise<boolean> {
+  const track = stream?.getVideoTracks()[0];
+  if (!track) return false;
+  try {
+    // `advanced` constraints with torch/zoom are not in the DOM lib types.
+    await track.applyConstraints({ advanced: [settings] } as unknown as MediaTrackConstraints);
+    return true;
+  } catch {
+    return false;
+  }
 }

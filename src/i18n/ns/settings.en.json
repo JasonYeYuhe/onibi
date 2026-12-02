@@ -21,5 +21,13 @@
   "settings.wipe.confirm": "Really erase everything on this phone?",
   "settings.wipe.yes": "Yes, erase everything",
   "settings.wipe.cancel": "No, keep my data",
-  "settings.wipe.done": "Everything was erased."
+  "settings.wipe.done": "Everything was erased.",
+  "settings.frame.title": "Code size",
+  "settings.frame.explain": "This only changes the codes you show. Your phone can read every size.",
+  "settings.frame.320": "Large code, easiest to scan",
+  "settings.frame.320.explain": "Big squares and more frames: best for old cameras, dim light or shaky hands.",
+  "settings.frame.480": "Medium",
+  "settings.frame.480.explain": "A balance of square size and number of frames: a good start for most phones.",
+  "settings.frame.627": "Small code, fewest frames",
+  "settings.frame.627.explain": "Small squares and the quickest to send: needs a good camera, steady hands and good light."
 }

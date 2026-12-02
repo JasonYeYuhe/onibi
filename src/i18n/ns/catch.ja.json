@@ -18,5 +18,17 @@
   "catch.item.hops.one": "1回経由",
   "catch.item.drill": "訓練",
   "catch.see": "提灯を見る",
-  "catch.again": "もう一度受け取る"
+  "catch.again": "もう一度受け取る",
+  "catch.details.title": "読み取りの詳細",
+  "catch.details.decoder": "読み取り方式",
+  "catch.details.decoder.none": "未開始",
+  "catch.details.decoder.native": "内蔵 (BarcodeDetector)",
+  "catch.details.decoder.zxing": "WASM (ZXing)",
+  "catch.details.attempts": "毎秒の読み取り試行",
+  "catch.details.last": "最後に読めた時刻",
+  "catch.details.never": "まだありません",
+  "catch.details.ago": "{s}秒前",
+  "catch.details.seen": "見たフレーム",
+  "catch.details.unique": "新しいフレーム",
+  "catch.details.ignored": "無視したフレーム"
 }

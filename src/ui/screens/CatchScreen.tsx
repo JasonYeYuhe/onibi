@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
 import { hrefFor } from '../../app/router';
@@ -12,12 +12,17 @@ import { Ghost } from '../Ghost';
 import { Scanner } from '../components/Scanner';
 import { focusHeading } from '../focus';
 import { haveTotalText, ratio } from '../passcatch/helpers';
+import { DetailsPanel } from '../passcatch/DetailsPanel';
+import { agoText, createScanStats, type ScanSnapshot } from '../passcatch/scanStats';
+import { createThrottle } from '../passcatch/throttle';
 
 type Phase =
   | { name: 'scanning'; have: number; total: number; notice: 'bad-frame' | 'foreign' | null }
   | { name: 'done'; received: ReceivedSummary };
 
 const fresh: Phase = { name: 'scanning', have: 0, total: 0, notice: null };
+/** The camera sees the same frame about 8 times a second; the screen redraws at most this often. */
+const UI_UPDATE_MS = 250;
 
 function ReceivedRow({ item }: { item: LanternItem }) {
   const locale = useLocale();
@@ -46,32 +51,69 @@ export function CatchScreen() {
   const lantern = useLantern();
   const [phase, setPhase] = useState<Phase>(fresh);
   const session = useRef<ReturnType<typeof lantern.startCatch> | null>(null);
-  // Ignored frames (duplicates mostly) are counted but not shown.
-  const ignored = useRef(0);
+  // Every frame reaches the reassembler; only the screen is throttled. Numbers for the details panel live in a ref.
+  const stats = useRef(createScanStats());
+  const [backend, setBackend] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [snap, setSnap] = useState<ScanSnapshot | null>(null);
+  const [clock, setClock] = useState(0);
+  const throttle = useMemo(
+    () =>
+      createThrottle<Phase>(UI_UPDATE_MS, (next) =>
+        setPhase((p) => {
+          // Same numbers and notice as before: keep the old object so React skips the render.
+          if (p.name === 'scanning' && next.name === 'scanning' && p.have === next.have && p.total === next.total && p.notice === next.notice) return p;
+          return next;
+        }),
+      ),
+    [],
+  );
+  useEffect(() => () => throttle.cancel(), [throttle]);
+  const last = useRef<Phase>(fresh);
 
   const onText = useCallback(
     (text: string) => {
       session.current ??= lantern.startCatch();
       const ev = session.current.accept(text);
+      stats.current.text(Date.now(), ev.status === 'ignored' ? 'ignored' : 'unique');
+      const cur = last.current;
       if (ev.status === 'progress') {
-        setPhase({ name: 'scanning', have: ev.have, total: ev.total, notice: null });
+        last.current = { name: 'scanning', have: ev.have, total: ev.total, notice: null };
+        throttle.post(last.current);
       } else if (ev.status === 'ignored') {
-        ignored.current += 1;
-        const reason = ev.reason;
-        if (reason !== 'duplicate') {
-          setPhase((p) => (p.name === 'scanning' ? { ...p, notice: reason } : p));
+        // Duplicates are the common case and change nothing on screen.
+        if (ev.reason !== 'duplicate' && cur.name === 'scanning' && cur.notice !== ev.reason) {
+          last.current = { ...cur, notice: ev.reason };
+          throttle.post(last.current);
         }
       } else {
-        setPhase({ name: 'done', received: ev.received });
+        last.current = { name: 'done', received: ev.received };
+        throttle.flush(last.current);
       }
     },
-    [lantern],
+    [lantern, throttle],
   );
+  const onAttempt = useCallback(() => stats.current.attempt(Date.now()), []);
+
+  // While the panel is open, refresh its numbers four times a second. Closed: no timer, no renders.
+  useEffect(() => {
+    if (!panelOpen) return;
+    const tick = () => {
+      setSnap(stats.current.snapshot(Date.now()));
+      setClock(Date.now());
+    };
+    tick();
+    const id = setInterval(tick, UI_UPDATE_MS);
+    return () => clearInterval(id);
+  }, [panelOpen]);
 
   const reset = () => {
     session.current?.reset();
     session.current = null;
-    ignored.current = 0;
+    stats.current.reset();
+    throttle.cancel();
+    last.current = fresh;
+    setPanelOpen(false);
     setPhase(fresh);
   };
 
@@ -119,7 +161,22 @@ export function CatchScreen() {
           {phase.total > 0 ? haveTotalText(phase.have, phase.total) : t('catch.waiting')}
         </p>
       </div>
-      <Scanner onText={onText} />
+      <Scanner onText={onText} onAttempt={onAttempt} onDecoder={setBackend} />
+      <DetailsPanel
+        title={t('catch.details.title')}
+        onToggle={setPanelOpen}
+        rows={[
+          [t('catch.details.decoder'), backend === null ? t('catch.details.decoder.none') : t(`catch.details.decoder.${backend}`)],
+          [t('catch.details.attempts'), snap ? snap.attemptsPerSec.toFixed(1) : '-'],
+          [
+            t('catch.details.last'),
+            snap ? agoText(snap.lastDecodeAt, clock, t('catch.details.never'), (x) => t('catch.details.ago', { s: x })) : '-',
+          ],
+          [t('catch.details.seen'), snap ? String(snap.seen) : '-'],
+          [t('catch.details.unique'), snap ? String(snap.unique) : '-'],
+          [t('catch.details.ignored'), snap ? String(snap.ignored) : '-'],
+        ]}
+      />
       {phase.total > 0 && (
         <Button variant="quiet" onClick={reset}>
           {t('catch.reset')}

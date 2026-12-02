@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { encodeFrame } from '../../transports/qr/encode';
 import { drawToCanvas } from '../../transports/qr/render';
-import { qrScale } from '../passcatch/helpers';
+import { defaultQrMax, qrScale } from '../passcatch/helpers';
 
 export interface QrViewProps {
   /** Frame text (base45). */
@@ -12,11 +12,6 @@ export interface QrViewProps {
   maxSize?: number;
 }
 
-function defaultMax(): number {
-  const w = typeof window === 'undefined' ? 360 : window.innerWidth - 48;
-  return Math.max(200, Math.min(480, w));
-}
-
 /** One QR frame on a canvas: black modules on white, quiet zone, integer module scale (min 3 px). */
 export function QrView({ text, label, maxSize }: QrViewProps) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -24,7 +19,7 @@ export function QrView({ text, label, maxSize }: QrViewProps) {
     const canvas = ref.current;
     if (!canvas) return;
     const m = encodeFrame(text);
-    drawToCanvas(canvas, m, qrScale(m.size, maxSize ?? defaultMax()));
+    drawToCanvas(canvas, m, qrScale(m.size, maxSize ?? defaultQrMax()));
   }, [text, maxSize]);
   return (
     <canvas

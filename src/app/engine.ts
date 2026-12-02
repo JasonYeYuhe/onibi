@@ -6,13 +6,14 @@ import {
   settle, splitFrames, emptyStore,
 } from '../core';
 import type { Identity, Message, Store } from '../core';
+import { FRAME_SIZES } from '../core/framing';
 import { kindLookup } from '../kinds/lookup';
 import type {
   CatchEvent, Env, KindleInput, KindleResult, Lantern, LanternFactory, LanternItem, LanternSettings, PassPlan,
   PersistedState, Persistence,
 } from './engine.types';
 
-export const DEFAULT_SETTINGS: LanternSettings = { locale: 'en', drill: false, fps: 4, name: '', place: '' };
+export const DEFAULT_SETTINGS: LanternSettings = { locale: 'en', drill: false, fps: 4, frameBytes: 480, name: '', place: '' };
 
 /** Drill messages never live longer than this, whatever the kind allows. */
 export const DRILL_MAX_LIFETIME = 24 * 3600;
@@ -39,6 +40,8 @@ export async function createLantern(
   let seed = loaded?.seed ?? env.random(32);
   let identity: Identity = identityFromSeed(seed);
   let settings: LanternSettings = { ...DEFAULT_SETTINGS, ...defaults, ...loaded?.settings };
+  // Settings saved by an older build lack frameBytes; a damaged value falls back to the default too.
+  if (!(FRAME_SIZES as readonly number[]).includes(settings.frameBytes)) settings.frameBytes = DEFAULT_SETTINGS.frameBytes;
   let delivered = new Set<string>(loaded?.delivered ?? []);
   let cursor: string | null = loaded?.pullCursor ?? null;
   let store: Store = emptyStore();
@@ -101,6 +104,7 @@ export async function createLantern(
     settings: () => ({ ...settings }),
     async updateSettings(patch) {
       settings = { ...settings, ...patch };
+      if (!(FRAME_SIZES as readonly number[]).includes(settings.frameBytes)) settings.frameBytes = DEFAULT_SETTINGS.frameBytes;
       await commit();
     },
 
@@ -163,7 +167,7 @@ export async function createLantern(
     preparePass(): PassPlan {
       const bundle = selectBundle(store, env.now(), PASS_BUDGET, { drill: settings.drill }, kindLookup);
       if (bundle.entries.length === 0) return { frames: [], messageCount: 0, messageIds: [] };
-      const frames = splitFrames(encodeBundle(bundle, kindLookup), env.random(4)).map(frameToText);
+      const frames = splitFrames(encodeBundle(bundle, kindLookup), env.random(4), settings.frameBytes).map(frameToText);
       return { frames, messageCount: bundle.entries.length, messageIds: bundle.entries.map((e) => e.message.id) };
     },
 
