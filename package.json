@@ -16,7 +16,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test:e2e": "playwright test",
-    "spike:qr": "node scripts/qr-spike.mjs"
+    "spike:qr": "node scripts/qr-spike.mjs",
+    "build:api": "node scripts/build-api.mjs",
+    "build:vercel": "npm run build && node scripts/build-api.mjs"
   },
   "keywords": [],
   "author": "",
@@ -43,6 +45,7 @@
     "@types/react-dom": "^19.3.0",
     "@vercel/node": "^34.0.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "fast-check": "^4.11.0",
     "tailwindcss": "^4.3.5",
