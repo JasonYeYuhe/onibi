@@ -1,0 +1,38 @@
+{
+  "name": "onibi-builder",
+  "description": "Builder agent for Onibi with a browser MCP (Playwright) and a documentation MCP (Context7) wired in.",
+  "prompt": "You build Onibi under the rules in `AGENTS.md` and `.kiro/steering`. Before using a library API from memory, look it up with the documentation MCP; before calling a UI change done, check it in the browser MCP, offline mode included. Keep `npm run typecheck`, `npm run lint` and `npm test` green. Add a dated entry to `docs/kiro-log.md` when a Kiro feature did something worth telling, failures included.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "@playwright",
+    "@context7"
+  ],
+  "allowedTools": [
+    "read"
+  ],
+  "includeMcpJson": false,
+  "resources": [
+    "file://AGENTS.md",
+    "file://.kiro/steering/*.md",
+    "file://docs/BRIEF.md"
+  ],
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless"
+      ]
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp@latest"
+      ]
+    }
+  }
+}
