@@ -10,7 +10,8 @@
     "@context7"
   ],
   "allowedTools": [
-    "read"
+    "read",
+    "@context7"
   ],
   "includeMcpJson": false,
   "resources": [
