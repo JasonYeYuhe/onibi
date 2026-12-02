@@ -24,10 +24,10 @@ export interface FamilyItem {
 }
 
 /** Decodes and fully verifies; anything that does not verify is dropped, never shown. */
-export function decodeWire(list: Uint8Array[]): Message[] {
+export function decodeWire(list: Uint8Array[], now: number = Math.floor(Date.now() / 1000)): Message[] {
   const out: Message[] = [];
   for (const bytes of list) {
-    const r = decodeMessage(bytes, kindLookup);
+    const r = decodeMessage(bytes, kindLookup, now);
     if (r.ok) out.push(r.message);
   }
   return out;
@@ -41,10 +41,10 @@ export type NoticesResult =
 const failure = (error: GatewayError): { status: 'offline' } | { status: 'error'; error: GatewayError } =>
   error.kind === 'offline' || error.kind === 'timeout' ? { status: 'offline' } : { status: 'error', error };
 
-export async function loadNotices(client: GatewayClient, place?: string): Promise<NoticesResult> {
+export async function loadNotices(client: GatewayClient, place?: string, now?: number): Promise<NoticesResult> {
   const r = await client.byPlace(place?.trim() || undefined);
   if (!r.ok) return failure(r.error);
-  const notices: Notice[] = decodeWire(r.value.messages)
+  const notices: Notice[] = decodeWire(r.value.messages, now)
     // Sealed messages are not readable here; they are reached only through a passphrase.
     .filter((m) => m.tag === null && typeof m.payload === 'string')
     .map((m) => ({ id: m.id, kind: m.kind, text: m.payload as string, name: m.name, place: m.place, createdAt: m.createdAt, drill: m.drill }))
@@ -68,6 +68,7 @@ export async function lookupFamily(
   client: GatewayClient,
   passphrase: string,
   iterations: number = FAMILY_PBKDF2_ITERATIONS,
+  now?: number,
 ): Promise<FamilyResult> {
   if (passphrase.normalize('NFKC').trim().length === 0) return { status: 'empty-passphrase' };
   // Only tests pass a different iteration count; the app always takes the first branch.
@@ -75,7 +76,7 @@ export async function lookupFamily(
   const r = await client.byTag(toHex(keys.tag));
   if (!r.ok) return failure(r.error);
   const items: FamilyItem[] = [];
-  for (const m of decodeWire(r.value)) {
+  for (const m of decodeWire(r.value, now)) {
     if (m.tag === null || toHex(m.tag) !== toHex(keys.tag) || !(m.payload instanceof Uint8Array)) continue;
     const text = await open(keys, m.payload);
     if (text !== null) items.push({ id: m.id, kind: m.kind, text, name: m.name, createdAt: m.createdAt });

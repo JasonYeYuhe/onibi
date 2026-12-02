@@ -8,11 +8,13 @@ const setup = (env: Record<string, string> = {}) => {
   return { s, client: createGatewayClient({ fetch: s.fetch }) };
 };
 
+const TEST_NOW = 1_800_000_000;
+
 describe('loadNotices', () => {
   it('shows drill notices only by default, flagged as drill', async () => {
     const { client } = setup();
     await client.upload(bundleOf(publicMessage(1, { drill: true, body: 'drill note' }), publicMessage(2, { drill: false, body: 'real note' })));
-    const r = await loadNotices(client);
+    const r = await loadNotices(client, undefined, TEST_NOW);
     expect(r).toMatchObject({ status: 'ok', drillOnly: true });
     if (r.status !== 'ok') return;
     expect(r.notices.map((n) => n.text)).toEqual(['drill note']);
@@ -22,14 +24,14 @@ describe('loadNotices', () => {
   it('shows real notices when the board allows it, and filters by place', async () => {
     const { client } = setup({ BOARD_PUBLIC_REAL: '1' });
     await client.upload(bundleOf(publicMessage(1, { drill: false, place: 'A' }), publicMessage(2, { drill: false, place: 'B', body: 'bee' })));
-    const r = await loadNotices(client, ' B ');
+    const r = await loadNotices(client, ' B ', TEST_NOW);
     expect(r.status === 'ok' && r.notices.map((n) => n.text)).toEqual(['bee']);
   });
 
   it('keeps text as plain text', async () => {
     const { client } = setup();
     await client.upload(bundleOf(publicMessage(1, { body: '<img src=x onerror=alert(1)>' })));
-    const r = await loadNotices(client);
+    const r = await loadNotices(client, undefined, TEST_NOW);
     expect(r.status === 'ok' && r.notices[0]?.text).toBe('<img src=x onerror=alert(1)>');
   });
 
@@ -48,7 +50,7 @@ describe('lookupFamily', () => {
     const b = await sealedMessage(2, 'moon river', 'on our way', 1_799_999_500);
     const other = await sealedMessage(3, 'other words', 'not yours');
     await client.upload(bundleOf(b, a, other));
-    const r = await lookupFamily(client, ' moon river ', TEST_ITERATIONS);
+    const r = await lookupFamily(client, ' moon river ', TEST_ITERATIONS, TEST_NOW);
     expect(r.status).toBe('found');
     if (r.status !== 'found') return;
     expect(r.items.map((i) => i.text)).toEqual(['we are safe', 'on our way']);
@@ -58,15 +60,15 @@ describe('lookupFamily', () => {
   it('a wrong passphrase finds nothing and reveals nothing', async () => {
     const { client, s } = setup();
     await client.upload(bundleOf(await sealedMessage(1, 'moon river', 'secret text')));
-    expect(await lookupFamily(client, 'sun river', TEST_ITERATIONS)).toEqual({ status: 'nothing' });
+    expect(await lookupFamily(client, 'sun river', TEST_ITERATIONS, TEST_NOW)).toEqual({ status: 'nothing' });
     // Even a message returned under the right tag but sealed with another key stays closed.
-    expect(JSON.stringify(await lookupFamily(client, 'sun river', TEST_ITERATIONS))).not.toContain('secret');
+    expect(JSON.stringify(await lookupFamily(client, 'sun river', TEST_ITERATIONS, TEST_NOW))).not.toContain('secret');
     expect(s.calls.every((c) => !c.includes('moon'))).toBe(true);
   });
 
   it('never sends the passphrase to the server', async () => {
     const { client, s } = setup();
-    await lookupFamily(client, 'moon river', TEST_ITERATIONS);
+    await lookupFamily(client, 'moon river', TEST_ITERATIONS, TEST_NOW);
     expect(s.calls).toHaveLength(1);
     expect(s.calls[0]).toMatch(/^GET \/api\/board\?tag=[0-9a-f]{32}$/);
   });
@@ -75,7 +77,7 @@ describe('lookupFamily', () => {
     const { client } = setup();
     expect(await lookupFamily(client, '   ')).toEqual({ status: 'empty-passphrase' });
     const off = createGatewayClient({ fetch: makeServer().fetch, isOnline: () => false });
-    expect(await lookupFamily(off, 'x', TEST_ITERATIONS)).toEqual({ status: 'offline' });
+    expect(await lookupFamily(off, 'x', TEST_ITERATIONS, TEST_NOW)).toEqual({ status: 'offline' });
   });
 });
 
