@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "i18n-parity",
+      "description": "Keep en.json and ja.json in step: fail loudly when their keys differ.",
+      "trigger": "PostFileSave",
+      "matcher": "src/i18n/.*\\.json$",
+      "action": { "type": "command", "command": "node scripts/check-i18n.mjs" },
+      "timeout": 20
+    }
+  ]
+}

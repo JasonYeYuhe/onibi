@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "protocol-doc-sync",
+      "description": "When the wire format code changes, make the agent update docs/protocol.md in the same change.",
+      "trigger": "PostFileSave",
+      "matcher": "src/core/(message|bundle|framing|seal|bytes)\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A wire-format file under src/core was just saved. Check whether the byte layout, field order, limits or constants it defines changed. If so, update docs/protocol.md in this same change so it matches the code exactly, and say what you changed. If nothing about the wire format changed, say so in one line."
+      }
+    }
+  ]
+}

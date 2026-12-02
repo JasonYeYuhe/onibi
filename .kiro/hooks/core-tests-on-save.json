@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "core-tests-on-save",
+      "description": "Run the core unit and property tests whenever a src/core or src/kinds file is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "src/(core|kinds)/.*\\.ts$",
+      "action": { "type": "command", "command": "npx vitest run src/core src/kinds --reporter=dot" },
+      "timeout": 120
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "quality-gate-before-push",
+      "description": "Block a push from a shell tool unless typecheck, lint and tests pass.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": { "type": "command", "command": "node scripts/pre-push-gate.mjs" },
+      "timeout": 300
+    }
+  ]
+}

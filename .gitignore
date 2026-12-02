@@ -1,0 +1,15 @@
+# Kiroween rule: never ignore /.kiro or anything under it.
+
+node_modules/
+dist/
+coverage/
+.vercel/
+playwright-report/
+test-results/
+
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log

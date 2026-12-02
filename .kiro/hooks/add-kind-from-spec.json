@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "add-kind-from-spec",
+      "description": "Saving a kind spec under .kiro/specs/kinds scaffolds src/kinds/<id>.ts and regenerates the registry.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/specs/kinds/[^/_][^/]*\\.md$",
+      "action": { "type": "command", "command": "node scripts/scaffold-kind.mjs" },
+      "timeout": 30
+    }
+  ]
+}
