@@ -14,9 +14,20 @@ Built with [Kiro](https://kiro.dev) for Kiroween 2026, in the Resurrection categ
 
 ## Try it in 30 seconds (for judges)
 
-1. **Laptop only: Two Lanterns.** Open https://onibi-eta.vercel.app and press "Light the lanterns". Two virtual phones appear in one tab. Write a message on Phone A, press Pass, and watch Phone B receive it. The frames really are drawn as QR pixels and read back by the production decoder; no network is used. "Load drill data" fills the lanterns with five fictional DRILL messages so nothing has to be typed.
-2. **The board.** Open the Board screen (Dengonban). Public notices show by place. For a family message, type its passphrase (合言葉) into the family box: the passphrase derives the lookup tag on your device and the message is decrypted locally. `TODO(human)`: seed one family message on the live board and write its passphrase here; the live board was empty when this README was written.
-3. **Two phones.** Open the same URL on two phones while online (once), switch both to airplane mode, then use Pass on one and Catch on the other. Step-by-step checklist: [docs/PHONE_TEST.md](docs/PHONE_TEST.md). On iPhone, use Safari.
+1. **Laptop only: Two Lanterns.** Open https://onibi-eta.vercel.app and press "Light the lanterns". Two virtual phones appear in one tab.
+   1. Press "Load drill data". Phone A gets five fictional DRILL flames, so nothing has to be typed. One of them is sealed with the public demo passphrase `onibi-demo`.
+   2. Press "Pass to Phone B". The frames are drawn as QR pixels and read back by the production decoder; no network is used for this step.
+   3. Press "Phone A reaches signal: upload to the real board". This sends the DRILL flames to the live gateway, which verifies every signature. Only DRILL flames are ever sent from the demo.
+   4. Press "Open the board" and, in the Family messages box, type `onibi-demo` and press "Look up". The sealed drill flame opens on your device; you can reply from there.
+2. **The board.** The Board screen (Dengonban) shows public notices by place. For a family message, the passphrase (合言葉) derives the lookup tag on your device and the message is decrypted locally; the server only holds ciphertext. A reply goes back to the board and reaches a shelter only when a phone with signal picks it up and carries it in.
+3. **Two phones.** Open the same URL on two phones while online (once), switch both to airplane mode, then use Pass on one and Catch on the other. Step-by-step checklist: [docs/PHONE_TEST.md](docs/PHONE_TEST.md). On iPhone, use Safari. `TODO(human)`: add the result of the real two-phone test here; no two-phone result exists yet.
+
+Also in the app:
+
+- **Install prompt.** Lantern shows a one-time card, and Settings has a permanent entry, asking you to add Onibi to the home screen before a blackout (a button on Chromium and Android, the Share steps on iPhone Safari). It also offers to ask the browser to keep the app's data.
+- **Update banner.** A new version never replaces the page under you. The service worker waits, and a banner offers "Update now" or "Later", so an update cannot cut a QR transfer in half.
+- **Code size and speed.** Settings has "Code size" (320, 480 or 627 bytes per frame; the default is 480) and "Animated Pass speed" (2 to 8 frames per second; the default is 4). Pass has a "Code details" panel and Catch has a "Scan details" panel, with torch and zoom where the camera allows. These exist to tune real phones.
+- **Performance.** Load times on a throttled profile, bundle sizes and the memory check are in [docs/perf.md](docs/perf.md).
 
 Language switch (English / 日本語) is in Settings.
 
@@ -91,7 +102,16 @@ Full description with a worked example: [docs/protocol.md](docs/protocol.md).
 
 ## Tests
 
-Counts from `npm test` on 2026-12-03: 235 passed, 7 skipped (28 test files ran, 1 skipped). The skipped ones are the Vercel Blob store contract tests, which need a Blob token. There are 11 Playwright tests (`npm run test:e2e`, counted by `grep`, not run for this README).
+Counts, produced on 2026-12-03 at commit `96f7878`:
+
+| Command | Result |
+|---|---|
+| `npm test` (Vitest) | 264 passed, 7 skipped, in 33 test files that ran (34 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
+| property tests: `npx vitest run --reporter=json --outputFile=out.json`, counting the passed cases in files named `*.pbt.test.ts` | 9 files, 76 passing test cases (30 of them are the per-kind cases of P15). fast-check runs 100 inputs per property unless a test sets `numRuns`. |
+| `npm run build && npm run test:e2e` (Playwright, Chromium) | 18 tests in 6 files: 17 passed, 1 failed. The failure is `tests/e2e/demo-gateway.spec.ts` "with Drill on, finding signal uploads a non-empty bundle once per press": the final check that the app asked `/api/board` fails every time. Not yet diagnosed (it may be a race in the test, which asserts right after the upload). |
+| `npm run typecheck`, `npm run lint` | clean |
+| kinds in `src/kinds/registry.ts` | 5: `safe`, `need`, `notice`, `reply`, `roadclosed` |
+| `.kiro/` | 4 custom agents (`protocol-auditor`, `a11y-i18n-reviewer`, `demo-director`, `onibi-builder`), 6 hook files plus the `hooks` block in `onibi-builder.json`, 7 steering files, 3 specs and 5 kind specs plus a template, 45 of 45 spec tasks ticked |
 
 - **Unit tests** sit next to the source as `*.test.ts`.
 - **Property-based tests** (fast-check) are `*.pbt.test.ts`:
@@ -106,17 +126,19 @@ Counts from `npm test` on 2026-12-03: 235 passed, 7 skipped (28 test files ran, 
   - P9 the ID is a pure function of the signed fields
   - P10 bundle selection respects budget, expiry, drill mode and order (`bundle.pbt.test.ts`)
   - P11 the largest valid message in ASCII, Japanese and emoji fits one frame
+  - Frame size setting: frames never exceed the chosen size, and reassembly works at every size in any order (`src/core/framing.sizes.pbt.test.ts`)
   - P12 family seal round trip; wrong passphrase fails; tag is deterministic (`seal.pbt.test.ts`)
   - P13 hop count after ingest is the minimum seen
   - P14 real QR round trip: frame to QR matrix to pixels to the production ZXing decoder (`src/transports/qr/roundtrip.pbt.test.ts`)
   - P15 every registered kind satisfies the kind contract (`src/kinds/contract.pbt.test.ts`)
   - Engine properties in `src/app/engine.pbt.test.ts`
-- **End-to-end** (`tests/e2e`): Two Lanterns exchange, sealed messages, routes in both languages, accessibility basics, and an offline test (service worker active, precache holds the WASM, network off, reload, full exchange, no request to a third-party origin).
+- **End-to-end** (`tests/e2e`): Two Lanterns exchange, sealed messages, routes in both languages, accessibility basics, the demo upload to a stubbed gateway, a performance and memory check, and an offline test (service worker active, precache holds the WASM, network off, reload, full exchange, no request to a third-party origin).
 
 ## Security model and limitations
 
 Read this before relying on Onibi.
 
+- **No real-phone camera result yet.** The QR path is proven with perfect and blurred pixels through the production decoder, not with two phones. The frame sizes and speeds are therefore defaults to be tuned, which is what the Settings controls and [docs/PHONE_TEST.md](docs/PHONE_TEST.md) are for. `TODO(human)`: replace this line with the measured result.
 - **One online visit first.** The page must have been opened once while online; after that it works offline. Browsers can evict an unused page's offline cache. This is a preparedness tool (hence Drill mode), not something to discover during a blackout.
 - **Signatures prove the same device wrote a message, not who a person is.** There is no identity verification. Anyone can type any name.
 - **Family messages are protected by the passphrase alone.** Anyone who knows it can read them. The server and carriers only see a tag and ciphertext.
@@ -126,14 +148,14 @@ Read this before relying on Onibi.
 - **Clocks and hops are trusted.** A message dated more than one hour ahead of the receiver's clock is rejected; a phone with a wrong clock can mint messages others see as expired. Hop counts are unsigned and any carrier can set them.
 - **Small messages only.** 360 bytes of text, no media.
 - **Gateway limits are best effort.** Rate limits are held in memory per serverless instance, so they are not a global guarantee. The board has a 5,000 message cap, a 64-entry verify cap per upload, and by default shows only drill messages and notices.
-- **Delivery is never proven by the protocol.** Only a gateway acknowledgement marks a message delivered, and the app says "simulated" in Two Lanterns.
+- **Delivery is never proven by the protocol.** Only a gateway acknowledgement marks a message delivered, and the app says "simulated" in Two Lanterns until a phone really uploads. The sync line on Lantern and Board only appears after a sync that delivered or picked up something, and it says "picked up N sealed flames to carry", never "replies", because every online phone pulls all sealed messages to carry them.
 - **Untrusted input.** Messages render as text, never HTML. The app makes no request to third-party origins at runtime; fonts, icons and the WASM decoder are self-hosted. A strict Content-Security-Policy is set in `vercel.json`.
 
 Audits that found real issues are kept in [docs/audits](docs/audits).
 
 ## Accessibility
 
-Targets are at least 48 px (checked by an end-to-end test at 44 px minimum), controls are native buttons and links, colour never carries meaning alone, motion stops under `prefers-reduced-motion`, and the page language follows the locale. A read-only review agent produced [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md) and each finding was resolved as fixed, won't fix, or false positive. The animated QR can flash several times a second; its speed is adjustable in Settings. Not tested with a real screen reader: `TODO(human)` if time allows.
+Targets are at least 48 px by design (an end-to-end test enforces 44 px), controls are native buttons and links, colour never carries meaning alone, motion stops under `prefers-reduced-motion`, and the page language follows the locale. A read-only review agent produced [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md) and each finding was resolved as fixed, won't fix, or false positive. The animated QR can flash several times a second; its speed is adjustable in Settings. Not tested with a real screen reader: `TODO(human)` if time allows.
 
 ## Languages
 
@@ -149,14 +171,15 @@ Everything from the specs onward was built in Kiro (Kiro Crew and Kiro CLI). The
 
 | Kiro feature | Where to look |
 |---|---|
-| Spec-driven development | `.kiro/specs/core-protocol`, `pwa`, `gateway-board` (requirements, design with correctness properties, tasks) and `.kiro/specs/kinds` |
+| Spec-driven development | `.kiro/specs/core-protocol`, `pwa`, `gateway-board` (requirements, design with correctness properties, tasks) and `.kiro/specs/kinds`. A drift check on 2026-12-03 found 11 unticked tasks for work that existed and 9 finished tasks no spec listed; each `design.md` now ends with "Changes during build" |
 | Steering | `.kiro/steering/` (product, tech, structure, kiroween always on; `design-language`, `protocol-invariants` file-scoped; `add-a-message-kind` manual) |
 | Hooks | `.kiro/hooks/*.json` (IDE format) and the `hooks` block of `.kiro/agents/onibi-builder.json` (the format the CLI actually runs); scripts in `scripts/` |
 | Custom agents | `.kiro/agents/` (`protocol-auditor`, `a11y-i18n-reviewer`, `demo-director`, `onibi-builder`) |
 | MCP | Playwright and Context7 servers declared in `.kiro/agents/onibi-builder.json` |
 | Property-based testing | The `*.pbt.test.ts` files; results in the log |
 | Message-kind kit | `.kiro/specs/kinds/`, `scripts/scaffold-kind.mjs`, the steering file above |
-| Audits by the agents | [docs/audits/protocol-audit.md](docs/audits/protocol-audit.md), [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md) |
+| Audits by the agents | [docs/audits/protocol-audit.md](docs/audits/protocol-audit.md), [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md), and [docs/audits/demo-director.md](docs/audits/demo-director.md) (the `demo-director` agent checked the video script against the code and found two false shots; it also made one false claim itself, a commit hash, which was caught and corrected) |
+| Independent review | A worker that had not seen the build reviewed screenshots of the live site; it found five P1 problems that 276 automated tests had not (log: "independent stranger review") |
 | Powers | Looked at, none adopted; reasons in [docs/kiro-evidence.md](docs/kiro-evidence.md) |
 
 Provenance: this brief ([docs/BRIEF.md](docs/BRIEF.md)) and the first four steering files were drafted before the Kiro session with another assistant; specs, hooks, agents, MCP configuration and all code are Kiro's.

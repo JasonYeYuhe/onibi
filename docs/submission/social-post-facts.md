@@ -18,15 +18,20 @@ Rules from docs/SUBMISSION_CHECKLIST.md: the public post must start with `#Kirow
 - English and Japanese.
 - Limits: 360 bytes of text per message, frame at most 640 bytes, QR version 19 (93 modules) for a maximum frame.
 
-## Build facts (as of 2026-12-03)
-- `npm test`: 235 passed, 7 skipped (Blob tests that need a token), 28 test files ran.
-- 15 numbered correctness properties tested with fast-check (P1 to P15); 11 Playwright tests.
-- Four custom agents in `.kiro/agents/`, six hook files in `.kiro/hooks/`, three specs plus five kind specs under `.kiro/specs/`, seven steering files.
+## Build facts (as of 2026-12-03, commit `96f7878`)
+- `npm test`: 264 passed, 7 skipped (Blob tests that need a token), 33 test files ran.
+- 15 numbered correctness properties tested with fast-check (P1 to P15), in 9 `*.pbt.test.ts` files with 76 passing cases; 18 Playwright tests (17 passed, 1 failing when counted; see README).
+- 5 message kinds (`safe`, `need`, `notice`, `reply`, `roadclosed`); `roadclosed` was added through the kind kit.
+- Four custom agents in `.kiro/agents/`, six hook files in `.kiro/hooks/` (plus the hooks inside the `onibi-builder` agent, which are the ones kiro-cli runs), three specs plus five kind specs, seven steering files. All 45 spec tasks are ticked after a drift check (11 had been unticked for work that existed, 9 finished tasks had no spec).
 - Two MCP servers (Playwright and Context7) declared in the `onibi-builder` agent.
 - The protocol-auditor agent found two high-severity bugs that no test covered; fixed test-first (9 of 12 new core tests and 13 new gateway tests failed before the fix).
+- The demo-director agent checked the video script and found two false shots; it also stated a wrong commit hash as fact, which was caught.
+- An independent review of screenshots found five P1 problems that 276 tests had missed, among them a sync line that said "Received 2 replies" when the phone had only picked up sealed messages to carry.
+- New since the first draft: update banner (no silent service-worker swap), install prompt, frame size setting (320, 480, 627 bytes) with scan and code detail panels, lazy-loaded decoder (main bundle 482,751 to 445,868 bytes; `docs/perf.md`).
 - Kiro surfaces used: Crew and CLI. Not used: IDE, Web.
-- About 135 credits spent by Crew workers up to the end of the log (the lead's own usage is not visible).
-- Repository history starts 2026-12-02.
+- About 135 credits spent by Crew workers, as in the log's "Credits so far" line, counted part-way through the build. Later rounds are not counted and the lead's own usage is not visible.
+- Repository history starts 2026-12-02; the live board holds only DRILL notices and sealed messages.
+- Not done yet: a real two-phone test.
 
 ## Hashtags and handles
 - Required first token: `#KiroweenHackathon26`.

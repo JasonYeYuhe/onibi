@@ -45,7 +45,7 @@ A search on 2 December 2026 found no open-source project that combines a zero-in
 
 ## How we built it
 
-The project was built with Kiro (Kiro Crew and Kiro CLI) after 30 October 2026: three specs with correctness properties, always-on and file-scoped steering, hooks, four custom agents, Playwright and Context7 MCP servers, and parallel Crew workers. Two read-only custom agents audited the code; the protocol audit found two high-severity bugs that no test had covered. Details: `docs/submission/kiro-writeup.md` and `docs/kiro-log.md`.
+The project was built with Kiro (Kiro Crew and Kiro CLI) after 30 October 2026: three specs with correctness properties (45 of 45 tasks ticked after a drift check that found 11 unticked and 9 unlisted), always-on and file-scoped steering, hooks, four custom agents, Playwright and Context7 MCP servers, and parallel Crew workers. Two read-only custom agents audited the code (the protocol audit found two high-severity bugs that no test had covered), and a third, `demo-director`, checked the video script against the code and found two false shots, then made a false claim of its own that we caught. Details: `docs/submission/kiro-writeup.md` and `docs/kiro-log.md`.
 
 The idea, `docs/BRIEF.md` and the first four steering files were drafted before the Kiro session with another assistant. Specs, hooks, agents, MCP configuration and all code are Kiro's.
 
@@ -59,8 +59,12 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 ## Accomplishments
 
 - A complete loop in one app: kindle, pass, catch, carry, deliver, look up, reply.
-- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-03: 235 passed, 7 skipped (Blob tests that need a token).
+- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-03: 264 passed, 7 skipped (Blob tests that need a token), plus 18 Playwright tests (17 passing, 1 failing at the time of writing; see README).
 - Two Lanterns: two virtual phones in one tab that pass messages through real QR pixels and the production decoder, so a judge needs only a laptop.
+- Two Lanterns can also upload its DRILL flames to the real gateway and open the real board, and a public demo passphrase (`onibi-demo`) opens a sealed drill flame there, so a judge can try the whole loop (write, pass, deliver, look up, reply on the board; the reply's walk back to a phone needs real phones) without a second phone.
+- Honest by design: an independent review found a sync line that called pulled sealed messages "replies"; the wording now says "picked up N sealed flames to carry".
+- Built for a blackout: an install prompt asks people to add the app to the home screen before it is needed, and a new version waits behind an "Update now" banner so an update never interrupts a QR transfer.
+- Frame size (320, 480 or 627 bytes) and speed (2 to 8 frames per second) are settings, with a details panel on Pass and on Catch, so the code can be tuned on a real phone.
 - A message-kind kit: add a kind by writing one spec file; a hook scaffolds and registers it (`roadclosed` was added this way).
 
 ## What we learned
@@ -68,10 +72,12 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 - Property tests found their strongest bug in the test's own comparator (P10) and in a platform difference (`cbor-x` byte strings differ between browser and Node); an agent audit found what the tests never asked about. See the write-up.
 - A written brief per worker and one owner per file made parallel agents safe.
 - A guard hook that the model never sees is weak; a generation hook is strong.
+- Automated tests did not see everything: a stranger review of screenshots found five P1 problems (a dishonest sync line among them) that 276 tests missed.
+- An agent's statements about the repo need checking like anyone's: `demo-director` gave a wrong commit hash as fact.
 
 ## What's next
 
-- Real two-phone tuning of frame size and speed (Settings already exposes the speed).
+- Real two-phone tuning of frame size and speed (Settings already exposes both; the default is 480 bytes at 4 frames per second).
 - A per-family salt or memory-hard key derivation and AES-GCM associated data (wire v2, described in docs/protocol.md).
 - A "have" digest so a sender skips messages the receiver already holds (a P2 item in docs/BRIEF.md, not built).
 
