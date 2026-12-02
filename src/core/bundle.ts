@@ -3,7 +3,7 @@
 // Hop semantics: an entry carries the SENDER's hops; the receiver stores hops + 1 (done by store ingest).
 import { deflateSync, inflateSync } from 'fflate';
 import type { KindLookup } from './kinds';
-import { cborDecode, cborEncode, verifyWire, wireValue } from './message';
+import { cborDecode, cborEncode, MAX_SKEW_SECONDS, verifyWire, wireValue } from './message';
 import type { Bundle, BundleEntry, Store } from './types';
 import { LIMITS } from './types';
 
@@ -31,7 +31,7 @@ export function entrySize(e: BundleEntry, kinds: KindLookup): number {
  */
 export function selectBundle(store: Store, now: number, budget: number, opts: { drill: boolean }, kinds: KindLookup): Bundle {
   const candidates = [...store.values()].filter(
-    (e) => e.message.expiresAt > now && e.message.drill === opts.drill && kinds.byId(e.message.kind) !== undefined,
+    (e) => e.message.expiresAt > now && e.message.createdAt <= now + MAX_SKEW_SECONDS && e.message.drill === opts.drill && kinds.byId(e.message.kind) !== undefined,
   );
   const prio = (k: string): number => kinds.byId(k)?.priority ?? 0;
   candidates.sort(
@@ -67,8 +67,13 @@ export function encodeBundle(bundle: Bundle, kinds: KindLookup): Uint8Array {
 
 const same = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
-/** Never throws. Verifies every message; entries whose message fails are dropped and counted in `rejected`. */
-export function decodeBundle(bytes: Uint8Array, kinds: KindLookup): BundleResult {
+/**
+ * Never throws. Verifies every message; entries whose message fails are dropped and counted in `rejected`.
+ * `now` (optional) also rejects messages created more than MAX_SKEW_SECONDS in the future.
+ * `verifyLimit` (optional) verifies only the first N entries; later ones are counted in `rejected` unverified,
+ * which bounds the signature work a hostile upload can cause.
+ */
+export function decodeBundle(bytes: Uint8Array, kinds: KindLookup, now?: number, verifyLimit: number = MAX_ENTRIES): BundleResult {
   if (bytes.length === 0) return { ok: false, error: 'empty' };
   if (bytes.length > LIMITS.bundleBytes + 1) return { ok: false, error: 'size' };
   const flag = bytes[0];
@@ -97,7 +102,11 @@ export function decodeBundle(bytes: Uint8Array, kinds: KindLookup): BundleResult
     if (!Array.isArray(item) || item.length !== 2) return { ok: false, error: 'format' };
     const hops = item[0];
     if (typeof hops !== 'number' || !Number.isInteger(hops) || hops < 0 || hops > MAX_HOPS) return { ok: false, error: 'format' };
-    const r = verifyWire(item[1], kinds);
+    if (entries.length + rejected >= verifyLimit) {
+      rejected++;
+      continue;
+    }
+    const r = verifyWire(item[1], kinds, now);
     if (r.ok) entries.push({ hops, message: r.message });
     else rejected++;
   }

@@ -44,6 +44,8 @@ export function parseFrame(bytes: Uint8Array): FrameResult {
   const index = v.getUint16(5);
   const total = v.getUint16(7);
   if (total < 1 || total > MAX_FRAMES || index >= total) return { ok: false, error: 'index' };
+  // Every frame but the last is full; splitFrames never makes a short one, so a short one is foreign or forged.
+  if (index < total - 1 && end - HEADER !== FRAME_PAYLOAD_MAX) return { ok: false, error: 'size' };
   return {
     ok: true,
     frame: { bundleId: bytes.slice(1, 5), index, total, payload: bytes.slice(HEADER, end) },

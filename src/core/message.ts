@@ -19,6 +19,8 @@ export const SEALED_PAYLOAD_MAX = LIMITS.bodyBytes + SEALED_OVERHEAD;
 /** Hard cap on one encoded message; anything longer is rejected before parsing. */
 export const MESSAGE_BYTES_MAX = 1024;
 const U32_MAX = 0xffffffff;
+/** How far ahead of the receiver's clock a message's createdAt may be (clock drift allowance). */
+export const MAX_SKEW_SECONDS = 3600;
 
 // tagUint8Array:false writes plain CBOR byte strings (no tag 64) in browsers and Node alike.
 const cbor = new Encoder({ useRecords: false, mapsAsObjects: false, tagUint8Array: false, variableMapSize: false });
@@ -90,9 +92,10 @@ function checkRules(f: SignedFields, kind: KindInfo): 'size' | 'time' | 'kind' |
 
 /**
  * Verify a decoded wire array (11 elements). Checks shape, version, kind, size, time, signature and
- * recomputes the id. Does not check that the bytes it came from were canonical; decodeMessage does.
+ * recomputes the id. When `now` is given, a createdAt more than `maxSkewSeconds` ahead of it fails with `future`
+ * (core has no clock, so the caller supplies one). Does not check that the bytes it came from were canonical; decodeMessage does.
  */
-export function verifyWire(value: unknown, kinds: KindLookup): VerifyResult {
+export function verifyWire(value: unknown, kinds: KindLookup, now?: number, maxSkewSeconds: number = MAX_SKEW_SECONDS): VerifyResult {
   if (!Array.isArray(value) || value.length !== 11) return { ok: false, reason: 'format' };
   const [version, code, createdAt, expiresAt, drill, name, place, publicKey, tag, payload, signature] = value as unknown[];
   if (typeof version !== 'number' || !Number.isInteger(version)) return { ok: false, reason: 'format' };
@@ -115,10 +118,11 @@ export function verifyWire(value: unknown, kinds: KindLookup): VerifyResult {
   };
   const rule = checkRules(fields, kind);
   if (rule) return { ok: false, reason: rule };
+  if (now !== undefined && createdAt > now + maxSkewSeconds) return { ok: false, reason: 'future' };
   const signed = cborEncode(signedArray(fields, code));
   let valid = false;
   try {
-    valid = ed25519.verify(signature, toSign(signed), publicKey);
+    valid = ed25519.verify(signature, toSign(signed), publicKey, { zip215: false });
   } catch {
     valid = false;
   }
@@ -138,10 +142,10 @@ export function encodeMessage(m: Message, kinds: KindLookup): Uint8Array {
 }
 
 /** Decode and fully verify. Rejects non-canonical encodings, so any bit flip is detected. Never throws. */
-export function decodeMessage(bytes: Uint8Array, kinds: KindLookup): VerifyResult {
+export function decodeMessage(bytes: Uint8Array, kinds: KindLookup, now?: number, maxSkewSeconds?: number): VerifyResult {
   if (bytes.length === 0 || bytes.length > MESSAGE_BYTES_MAX) return { ok: false, reason: 'format' };
   const value = cborDecode(bytes);
-  const r = verifyWire(value, kinds);
+  const r = verifyWire(value, kinds, now, maxSkewSeconds);
   if (!r.ok) return r;
   const again = encodeMessage(r.message, kinds);
   if (again.length !== bytes.length || again.some((b, i) => b !== bytes[i])) return { ok: false, reason: 'format' };
@@ -149,10 +153,10 @@ export function decodeMessage(bytes: Uint8Array, kinds: KindLookup): VerifyResul
 }
 
 /** Verify a Message object: recompute everything from its signed fields and compare the stored id. */
-export function verifyMessage(m: Message, kinds: KindLookup): VerifyResult {
+export function verifyMessage(m: Message, kinds: KindLookup, now?: number, maxSkewSeconds?: number): VerifyResult {
   const kind = kinds.byId(m.kind);
   if (!kind) return { ok: false, reason: 'kind' };
-  const r = verifyWire([...signedArray(m, kind.code), m.signature], kinds);
+  const r = verifyWire([...signedArray(m, kind.code), m.signature], kinds, now, maxSkewSeconds);
   if (!r.ok) return r;
   if (r.message.id !== m.id) return { ok: false, reason: 'id' };
   return r;
