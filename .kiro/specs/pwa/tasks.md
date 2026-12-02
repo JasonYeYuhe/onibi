@@ -10,7 +10,7 @@
 - [x] 8. Lantern screen (`src/ui/screens/LanternScreen.tsx`)
 - [x] 9. Two Lanterns on the landing page, Load drill data, simulated gateway toggle (`src/ui/lanterns/TwoLanterns.tsx`, `src/ui/lanterns/demoDrill.ts`; the board is labelled "simulated" until the real gateway is used)
 - [x] 10. Guide ghost and flame animation (vibe-coded on purpose; log the comparison)
-- [ ] 11. Settings, About, install prompt (Settings and About exist: `src/ui/screens/SettingsScreen.tsx`, `src/ui/screens/AboutScreen.tsx`; NO install prompt is implemented, no `beforeinstallprompt` handler anywhere)
+- [x] 11. Settings, About, install prompt (`src/ui/screens/SettingsScreen.tsx`, `src/ui/screens/AboutScreen.tsx`; install prompt: `src/app/install.ts`, `src/ui/InstallPrompt.tsx`, one-time card in `src/ui/screens/LanternScreen.tsx`)
 - [x] 12. Gateway client (after the gateway lands) (`src/app/gatewayClient.ts`, `src/app/sync.ts`)
 - [x] 13. Offline Playwright test with the network disabled after first load (`tests/e2e/offline.spec.ts`)
 - [x] 14. Accessibility pass and performance pass (`docs/audits/a11y-i18n-review.md`, `tests/e2e/a11y-basics.spec.ts`; `docs/perf.md`, `tests/e2e/perf.spec.ts`)

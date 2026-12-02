@@ -17,10 +17,12 @@ export interface ScannerProps {
   onDecoder?: (backend: QrDecoder['backend']) => void;
   /** Called on every decode attempt (diagnostics). Must be cheap. */
   onAttempt?: () => void;
+  /** True while a camera or decoder error is showing, so a screen can drop its "waiting" text. */
+  onFailedChange?: (failed: boolean) => void;
 }
 
 /** Camera view with an explicit Start button (a user gesture), recovery messages and wake lock. */
-export function Scanner({ onText, onActiveChange, onDecoder, onAttempt }: ScannerProps) {
+export function Scanner({ onText, onActiveChange, onDecoder, onAttempt, onFailedChange }: ScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const loopRef = useRef<ScanLoop | null>(null);
@@ -50,6 +52,7 @@ export function Scanner({ onText, onActiveChange, onDecoder, onAttempt }: Scanne
 
   useEffect(() => () => stop(), [stop]);
   useEffect(() => onActiveChange?.(state === 'running'), [state, onActiveChange]);
+  useEffect(() => onFailedChange?.(error !== null), [error, onFailedChange]);
 
   const start = async () => {
     const video = videoRef.current;

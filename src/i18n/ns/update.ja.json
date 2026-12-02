@@ -1,6 +1,6 @@
 {
-  "update.ready": "Onibi の新しい版があります。持っている火は消えません。",
+  "update.ready": "Onibiの新しいバージョンがあります。持っている火は消えません。",
   "update.reload": "今すぐ更新",
   "update.later": "あとで",
-  "update.offlineReady": "Onibi はネットワークなしで使えるようになりました。"
+  "update.offlineReady": "Onibiは、ネットがなくても使えるようになりました。"
 }

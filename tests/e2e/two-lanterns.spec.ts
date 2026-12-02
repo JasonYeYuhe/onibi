@@ -63,3 +63,12 @@ test('a sealed message opens only with the right passphrase', async ({ page }) =
   await unlock('tsubaki');
   await expect(card.getByText('Need insulin at gym B')).toBeVisible();
 });
+
+test('with both phones empty, Load drill data is the first step and Pass waits for it', async ({ page }) => {
+  await openLanterns(page);
+  const pass = phone(page, 'A').getByRole('button', { name: 'Pass to Phone B' });
+  await expect(pass).toBeDisabled();
+  await expect(phone(page, 'A').getByText('Kindle a flame first, or press Load drill data.')).toBeVisible();
+  await page.getByRole('button', { name: 'Load drill data' }).click();
+  await expect(pass).toBeEnabled();
+});

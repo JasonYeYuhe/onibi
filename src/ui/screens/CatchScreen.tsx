@@ -55,6 +55,7 @@ export function CatchScreen() {
   const stats = useRef(createScanStats());
   const [backend, setBackend] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [cameraFailed, setCameraFailed] = useState(false);
   const [snap, setSnap] = useState<ScanSnapshot | null>(null);
   const [clock, setClock] = useState(0);
   const throttle = useMemo(
@@ -158,10 +159,10 @@ export function CatchScreen() {
         <Flame progress={progress} size={72} decorative />
         <p className="font-mono text-lg tabular-nums" role="status">
           <span className="sr-only">{t('catch.flame')}: </span>
-          {phase.total > 0 ? haveTotalText(phase.have, phase.total) : t('catch.waiting')}
+          {phase.total > 0 ? haveTotalText(phase.have, phase.total) : cameraFailed ? '' : t('catch.waiting')}
         </p>
       </div>
-      <Scanner onText={onText} onAttempt={onAttempt} onDecoder={setBackend} />
+      <Scanner onFailedChange={setCameraFailed} onText={onText} onAttempt={onAttempt} onDecoder={setBackend} />
       <DetailsPanel
         title={t('catch.details.title')}
         onToggle={setPanelOpen}

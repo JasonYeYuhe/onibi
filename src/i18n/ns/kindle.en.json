@@ -24,5 +24,6 @@
   "kindle.lit.ghost": "The flame is lit. It is yours to carry now.",
   "kindle.lit.pass": "Pass it to someone",
   "kindle.lit.see": "See my lantern",
-  "kindle.lit.another": "Kindle another"
+  "kindle.lit.another": "Kindle another",
+  "kindle.submit.hint": "Write a few words first."
 }

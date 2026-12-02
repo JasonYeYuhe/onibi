@@ -26,7 +26,7 @@ test('with Drill on, finding signal uploads a non-empty bundle once per press', 
   await expect(page.getByText(/drill flames added to Phone A/)).toBeVisible();
   await expect(page.getByText('onibi-demo').first()).toBeVisible();
 
-  const find = page.getByRole('button', { name: 'Phone A finds signal (real gateway)' });
+  const find = page.getByRole('button', { name: 'Phone A reaches signal: upload to the real board' });
   await expect(find).toBeVisible();
   await find.click();
   await expect(page.getByText('REAL BOARD (drill only)')).toBeVisible();
@@ -53,7 +53,7 @@ test('an unreachable network falls back to the simulated strip kindly', async ({
   await page.route('**/api/**', (route) => route.abort());
   await openLanterns(page);
   await page.getByRole('button', { name: 'Load drill data' }).click();
-  await page.getByRole('button', { name: 'Phone A finds signal (real gateway)' }).click();
+  await page.getByRole('button', { name: 'Phone A reaches signal: upload to the real board' }).click();
   await expect(page.getByText(/cannot be reached right now/)).toBeVisible();
   await expect(page.getByText('SIMULATED', { exact: true })).toBeVisible();
 });

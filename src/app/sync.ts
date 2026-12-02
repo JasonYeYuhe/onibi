@@ -3,6 +3,14 @@
 import type { GatewayClient, GatewayError } from './gatewayClient';
 import type { Lantern } from './engine.types';
 
+/** What a sync that changed something did, and when (epoch ms). The UI shows it only on Lantern and Board. */
+export interface SyncReport {
+  delivered: number;
+  /** Sealed flames pulled from the board for this phone to carry. They are not replies. */
+  pickedUp: number;
+  at: number;
+}
+
 export type SyncStatus =
   | { state: 'idle' }
   | { state: 'syncing' }
@@ -46,6 +54,13 @@ export async function syncLantern(lantern: Lantern, client: GatewayClient): Prom
   return { state: 'ok', delivered, received };
 }
 
+/** The i18n key and variables for a report line. */
+export function reportMessage(r: SyncReport): { key: string; vars: Record<string, number> } {
+  if (r.delivered > 0 && r.pickedUp > 0) return { key: 'sync.both', vars: { delivered: r.delivered, received: r.pickedUp } };
+  if (r.delivered > 0) return { key: r.delivered === 1 ? 'sync.delivered.one' : 'sync.delivered', vars: { n: r.delivered } };
+  return { key: r.pickedUp === 1 ? 'sync.received.one' : 'sync.received', vars: { n: r.pickedUp } };
+}
+
 /** The i18n key (namespace `sync`) and variables that describe a status. */
 export function syncMessage(s: SyncStatus): { key: string; vars?: Record<string, number> } {
   switch (s.state) {
@@ -73,6 +88,7 @@ export interface AutoSyncOptions {
   win?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
   /** Page visibility. `document` by default. */
   doc?: Pick<Document, 'visibilityState' | 'addEventListener' | 'removeEventListener'>;
+  now?: () => number;
   timers?: { setInterval(fn: () => void, ms: number): unknown; clearInterval(h: unknown): void };
 }
 
@@ -82,6 +98,7 @@ export interface AutoSyncOptions {
  */
 export class AutoSync {
   private status: SyncStatus = { state: 'idle' };
+  private report: SyncReport | null = null;
   private listeners = new Set<() => void>();
   private running: Promise<SyncStatus> | null = null;
   private handle: unknown = null;
@@ -102,6 +119,9 @@ export class AutoSync {
 
   getStatus = (): SyncStatus => this.status;
 
+  /** The last sync in this session that delivered or picked up something; null until one does. */
+  getReport = (): SyncReport | null => this.report;
+
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -120,6 +140,9 @@ export class AutoSync {
       .catch((): SyncStatus => ({ state: 'error', error: { kind: 'bad-response' }, delivered: 0, received: 0 }))
       .then((s) => {
         this.running = null;
+        if ((s.state === 'ok' || s.state === 'error') && (s.delivered > 0 || s.received > 0)) {
+          this.report = { delivered: s.delivered, pickedUp: s.received, at: (this.opts.now ?? Date.now)() };
+        }
         this.set(s);
         return s;
       });

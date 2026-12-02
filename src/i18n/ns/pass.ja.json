@@ -11,7 +11,7 @@
   "pass.carrying.one": "1件を渡しています",
   "pass.stop": "止める",
   "pass.stopped": "止めました。準備ができたらまた始めてください。",
-  "pass.start": "もう一度コードを表示",
+  "pass.start": "コードをもう一度表示する",
   "pass.qr.label": "QRコード、{frame}",
   "pass.qr.label.one": "QRコード",
   "pass.details.title": "コードの詳細",
