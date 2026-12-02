@@ -1,16 +1,21 @@
 # PWA — tasks
 
-- [ ] 1. Vite + React + Tailwind + PWA shell builds; self-hosted fonts; manifest; icon
+- [x] 1. Vite + React + Tailwind + PWA shell builds; self-hosted fonts; manifest; icon (`vite.config.ts`, `public/fonts/`, `public/icon*.png`, `scripts/make-icons.mjs`)
 - [x] 2. i18n runtime, `en.json`, `ja.json`, parity test
 - [x] 3. QR transport: encode, render, decoder facade, player; P14 test
-- [ ] 4. Camera scanner component with permission recovery and wake lock
+- [x] 4. Camera scanner component with permission recovery and wake lock (`src/ui/components/Scanner.tsx`, `src/transports/qr/camera.ts`)
 - [x] 5. Storage: identity and store persistence, persist() request
-- [ ] 6. Kindle screen (kinds from the registry, limits, sealed option, Drill)
-- [ ] 7. Pass screen (static and animated) and Catch screen (progress, success list)
-- [ ] 8. Lantern screen
-- [ ] 9. Two Lanterns on the landing page, Load drill data, simulated gateway toggle
+- [x] 6. Kindle screen (kinds from the registry, limits, sealed option, Drill) (`src/ui/screens/KindleScreen.tsx`)
+- [x] 7. Pass screen (static and animated) and Catch screen (progress, success list) (`src/ui/screens/PassScreen.tsx`, `src/ui/screens/CatchScreen.tsx`)
+- [x] 8. Lantern screen (`src/ui/screens/LanternScreen.tsx`)
+- [x] 9. Two Lanterns on the landing page, Load drill data, simulated gateway toggle (`src/ui/lanterns/TwoLanterns.tsx`, `src/ui/lanterns/demoDrill.ts`; the board is labelled "simulated" until the real gateway is used)
 - [x] 10. Guide ghost and flame animation (vibe-coded on purpose; log the comparison)
-- [ ] 11. Settings, About, install prompt
-- [ ] 12. Gateway client (after the gateway lands)
-- [ ] 13. Offline Playwright test with the network disabled after first load
-- [ ] 14. Accessibility pass and performance pass
+- [ ] 11. Settings, About, install prompt (Settings and About exist: `src/ui/screens/SettingsScreen.tsx`, `src/ui/screens/AboutScreen.tsx`; NO install prompt is implemented, no `beforeinstallprompt` handler anywhere)
+- [x] 12. Gateway client (after the gateway lands) (`src/app/gatewayClient.ts`, `src/app/sync.ts`)
+- [x] 13. Offline Playwright test with the network disabled after first load (`tests/e2e/offline.spec.ts`)
+- [x] 14. Accessibility pass and performance pass (`docs/audits/a11y-i18n-review.md`, `tests/e2e/a11y-basics.spec.ts`; `docs/perf.md`, `tests/e2e/perf.spec.ts`)
+- [x] 15. Frame size setting (320/480/627 bytes), scan and code details panels, torch and zoom controls, throttled Catch updates (`src/ui/screens/SettingsScreen.tsx`, `src/ui/passcatch/`, `src/ui/passcatch/throttle.ts`)
+- [x] 16. Update banner instead of silent service-worker swaps, so an update never cuts a transfer in half (`src/app/UpdateBanner.tsx`, `vite.config.ts` `registerType: 'prompt'`)
+- [x] 17. Lazy decoder: the ZXing glue loads on first use, the `.wasm` stays precached (`src/transports/qr/decoder.ts`, `tests/e2e/perf.spec.ts`)
+- [x] 18. a11y and i18n audit fixes: footer targets, labels, Two Lanterns unlock (`docs/audits/a11y-i18n-review.md`)
+- [x] 19. Board screen with place list, passphrase lookup and reply (`src/ui/screens/BoardScreen.tsx`, `src/ui/board/model.ts`)

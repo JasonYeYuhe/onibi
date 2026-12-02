@@ -22,3 +22,12 @@ interface BoardStore {
 - G4 After `prune(now)`, no expired message is returned by any query.
 - G5 Per-author cap holds under concurrent puts (sequential model in tests).
 - G6 Oversized body, malformed CBOR, and truncated deflate give 4xx, never 5xx.
+
+## Changes during build
+- **Public means unsealable.** The board's public filter is derived from the kind contract (`isPublicKind` in `api/_lib/store.ts`, tested in `api/_lib/publicKind.test.ts`), not a list of kind names. G3 reads: only messages of kinds that cannot be sealed appear on the default board.
+- **The gateway decodes through core, then re-checks.** `deps.decodeBundle` (core `decodeBundle`, capped at `entriesPerUpload`) verifies and drops; each survivor is then passed to `deps.verifyMessage` with the server clock, so gateway-specific rules (far-future, caps) apply per message (`api/_lib/handlers.ts`). The double verification flagged by the audit is bounded by the entry cap, not removed.
+- **Limits are stricter than designed** after the protocol audit: the IP limiter is charged per message, uploads cap the entries accepted, there is a global live-message cap, reads are rate-limited, and the limiter evicts only expired windows (`api/_lib/limits.ts`, `api/_lib/handlers.ts`).
+- **Far-future rule.** A message with `createdAt` more than `MAX_SKEW_SECONDS` ahead of the server clock is rejected (same rule as the phone).
+- **Durable store is Vercel Blob** (`api/_lib/blobStore.ts`); the memory store remains for tests and is checked by the same contract suite (`api/_lib/store.contract.ts`).
+- **Serverless entries are bundled with esbuild** (`scripts/build-api.mjs`, output `api/*.js`) because the Vercel ESM runtime rejects extensionless imports.
+- **Drill board.** `/api/board?drill=1` lists DRILL messages only; Two Lanterns uses it for the live demo (`tests/e2e/demo-gateway.spec.ts`).
