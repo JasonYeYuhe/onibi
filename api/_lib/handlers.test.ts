@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import type { Message } from '../../src/core/types';
 import { handleBoard, handleBundle, handlePull, LIMITS_GW, MAX_BODY_BYTES, type Deps, type Req } from './handlers';
 import { MemoryRateLimiter } from './limits';
-import { MemoryBoardStore } from './store';
+import { GLOBAL_LIVE_CAP, MemoryBoardStore } from './store';
 import { fakeMessage, tagHex, tagOf } from './store.contract';
 
 const NOW = 1_800_000_000;
@@ -23,6 +23,7 @@ function setup(env: Record<string, string> = {}) {
       return { ok: true, entries: pending.entries.map((message) => ({ hops: 1, message })) };
     },
     verifyMessage: (m) => (m.payload === 'BAD' ? { ok: false, reason: 'signature' } : { ok: true }),
+    maxLifetimeSeconds: () => 3 * 86400,
     encodeMessage: (m) => new TextEncoder().encode(m.id),
   };
   const post = (body: Uint8Array | null = new Uint8Array([1]), over: Partial<Req> = {}) =>
@@ -77,7 +78,7 @@ describe('bundle handler', () => {
   it('rate-limits per IP with 429', async () => {
     const t = setup();
     let last = 200;
-    for (let i = 0; i <= LIMITS_GW.ipPerMinute; i++) last = (await t.post()).status;
+    for (let i = 0; i <= LIMITS_GW.ipRequestsPerMinute; i++) last = (await t.post()).status;
     expect(last).toBe(429);
   });
 
@@ -179,5 +180,126 @@ describe('pull handler', () => {
     expect(again.messages).toEqual([]);
     expect(again.cursor).toBe(first.cursor);
     expect((await t.get(handlePull, { since: '<script>' })).status).toBe(400);
+  });
+});
+
+const author = (n: number) => new Uint8Array(32).fill(n % 255 + 1);
+
+describe('audit hardening', () => {
+  it('rejects a far-future createdAt even when the decoder lets it through', async () => {
+    const t = setup();
+    t.pending.entries = [fakeMessage({ n: 1, createdAt: NOW + 7200, expiresAt: NOW + 10_000 })];
+    expect((await t.post()).json).toMatchObject({ accepted: [], rejected: [{ reason: 'future' }] });
+  });
+
+  it('caps effective expiry at now + the kind maximum lifetime', async () => {
+    const t = setup();
+    t.pending.entries = [
+      fakeMessage({ n: 1, createdAt: NOW + 3000, expiresAt: NOW + 3 * 86400 + 1 }),
+      fakeMessage({ n: 2, createdAt: NOW, expiresAt: NOW + 3 * 86400 }),
+    ];
+    const r = (await t.post()).json as { accepted: string[]; rejected: { reason: string }[] };
+    expect(r.rejected).toMatchObject([{ reason: 'lifetime' }]);
+    expect(r.accepted).toEqual([fakeMessage({ n: 2 }).id]);
+  });
+
+  it('passes `now` and the upload cap to the decoder', async () => {
+    const t = setup();
+    const seen: unknown[] = [];
+    t.deps.decodeBundle = (_b, now, max) => (seen.push(now, max), { ok: true, entries: [] });
+    await t.post();
+    expect(seen).toEqual([NOW, LIMITS_GW.entriesPerUpload]);
+  });
+
+  it('accepts at most 64 entries per upload and names the rest', async () => {
+    const t = setup();
+    t.pending.entries = Array.from({ length: 70 }, (_, i) => fakeMessage({ n: i + 1, publicKey: author(i) }));
+    const r = (await t.post()).json as { accepted: string[]; rejected: { reason: string }[] };
+    expect(r.accepted).toHaveLength(LIMITS_GW.entriesPerUpload);
+    expect(r.rejected.filter((x) => x.reason === 'upload_cap')).toHaveLength(6);
+  });
+
+  it('charges the IP limiter per message, not per bundle', async () => {
+    const t = setup();
+    let accepted = 0;
+    let limited = 0;
+    for (let round = 0; round < 2; round++) {
+      t.pending.entries = Array.from({ length: 64 }, (_, i) => fakeMessage({ n: round * 64 + i + 1, publicKey: author(round * 64 + i) }));
+      const r = (await t.post()).json as { accepted: string[]; rejected: { reason: string }[] };
+      accepted += r.accepted.length;
+      limited += r.rejected.filter((x) => x.reason === 'rate_limited').length;
+    }
+    expect(accepted).toBe(LIMITS_GW.ipPerMinute);
+    expect(limited).toBe(128 - LIMITS_GW.ipPerMinute);
+  });
+
+  it('does not verify a second time when the decoder already did', async () => {
+    const t = setup();
+    let calls = 0;
+    t.deps.verifyMessage = () => (calls++, { ok: true });
+    t.deps.decodeBundle = () => ({ ok: true, verified: true, entries: [{ hops: 0, message: fakeMessage({ n: 1 }) }] });
+    expect(((await t.post()).json as { accepted: string[] }).accepted).toHaveLength(1);
+    expect(calls).toBe(0);
+  });
+
+  it('rate-limits reads per IP', async () => {
+    const t = setup();
+    let last = 200;
+    for (let i = 0; i <= LIMITS_GW.readsPerMinute; i++) last = (await t.get(handleBoard, {})).status;
+    expect(last).toBe(429);
+  });
+
+  it('prunes at most once per 30 seconds', async () => {
+    const t = setup();
+    let prunes = 0;
+    const real = t.store.prune.bind(t.store);
+    t.store.prune = async (n) => (prunes++, real(n));
+    await t.get(handleBoard, {});
+    await t.get(handlePull, {});
+    await t.post();
+    expect(prunes).toBe(1);
+    t.deps.now = NOW + 31;
+    await t.get(handleBoard, {});
+    expect(prunes).toBe(2);
+  });
+
+  it('public board: notices, plus unsealed drill messages of any kind in drill mode', async () => {
+    const t = setup();
+    await t.store.put(fakeMessage({ n: 1, kind: 'need', drill: true }), NOW);
+    await t.store.put(fakeMessage({ n: 2, kind: 'need', drill: false }), NOW);
+    await t.store.put(fakeMessage({ n: 3, kind: 'notice', drill: false }), NOW);
+    await t.store.put(fakeMessage({ n: 4, kind: 'notice', drill: true }), NOW);
+    const n = (r: { json: unknown }) => ids(r.json).map((x) => Number.parseInt(x, 16)).sort();
+    expect(n(await t.get(handleBoard, {}))).toEqual([1, 4]);
+    t.deps.env = { BOARD_PUBLIC_REAL: '1' };
+    expect(n(await t.get(handleBoard, {}))).toEqual([3, 4]);
+  });
+});
+
+describe('global cap', () => {
+  it('evicts the oldest ingested message first', async () => {
+    const s = new MemoryBoardStore(3);
+    for (let i = 1; i <= 5; i++) await s.put(fakeMessage({ n: i, publicKey: author(i) }), NOW + i);
+    const left = (await s.publicByPlace(null, true, NOW + 10, 50)).map((m) => Number.parseInt(m.id, 16)).sort();
+    expect(left).toEqual([3, 4, 5]);
+    expect(GLOBAL_LIVE_CAP).toBe(5000);
+  });
+});
+
+describe('MemoryRateLimiter', () => {
+  it('flooding author keys does not reset an IP counter, and memory stays bounded', () => {
+    const l = new MemoryRateLimiter();
+    expect(l.hit('ip:a', 2, 60, NOW)).toBe(true);
+    expect(l.hit('ip:a', 2, 60, NOW)).toBe(true);
+    for (let i = 0; i < 25_000; i++) l.hit(`author:${i}`, 20, 60, NOW);
+    expect(l.hit('ip:a', 2, 60, NOW)).toBe(false);
+    expect(l.size('author')).toBeLessThanOrEqual(10_000);
+  });
+  it('drops expired windows before live ones', () => {
+    const l = new MemoryRateLimiter();
+    for (let i = 0; i < 10_000; i++) l.hit(`author:${i}`, 20, 60, NOW);
+    l.hit('author:live', 1, 60, NOW + 100);
+    expect(l.hit('author:live', 1, 60, NOW + 101)).toBe(false);
+    expect(l.size('author')).toBeLessThanOrEqual(10_000);
   });
 });

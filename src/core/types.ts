@@ -43,7 +43,7 @@ export interface StoreEntry {
 
 export type Store = ReadonlyMap<string, StoreEntry>;
 
-export type VerifyFailure = 'format' | 'version' | 'kind' | 'size' | 'time' | 'signature' | 'id';
+export type VerifyFailure = 'format' | 'version' | 'kind' | 'size' | 'time' | 'signature' | 'id' | 'future';
 
 export type VerifyResult = { ok: true; message: Message } | { ok: false; reason: VerifyFailure };
 

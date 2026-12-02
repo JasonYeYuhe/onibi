@@ -1,6 +1,7 @@
 // Pure helpers behind the board screen: decode what the gateway returned, open family messages locally,
 // describe ages. Nothing here touches React or the clock.
 import { decodeMessage, deriveFamilyKeys, open, FAMILY_PBKDF2_ITERATIONS, toHex, type Message } from '../../core';
+import { deriveFamilyKeysForTest } from '../../core/seal';
 import { kindLookup } from '../../kinds/lookup';
 import type { GatewayClient, GatewayError } from '../../app/gatewayClient';
 
@@ -69,7 +70,8 @@ export async function lookupFamily(
   iterations: number = FAMILY_PBKDF2_ITERATIONS,
 ): Promise<FamilyResult> {
   if (passphrase.normalize('NFKC').trim().length === 0) return { status: 'empty-passphrase' };
-  const keys = await deriveFamilyKeys(passphrase, iterations);
+  // Only tests pass a different iteration count; the app always takes the first branch.
+  const keys = iterations === FAMILY_PBKDF2_ITERATIONS ? await deriveFamilyKeys(passphrase) : await deriveFamilyKeysForTest(passphrase, iterations);
   const r = await client.byTag(toHex(keys.tag));
   if (!r.ok) return failure(r.error);
   const items: FamilyItem[] = [];

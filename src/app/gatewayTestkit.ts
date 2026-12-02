@@ -4,7 +4,8 @@ import { handleBoard, handleBundle, handlePull, type Deps, type Req, type Res } 
 import { MemoryRateLimiter } from '../../api/_lib/limits';
 import { MemoryBoardStore } from '../../api/_lib/store';
 import { codec } from '../../api/_lib/wire';
-import { createMessage, deriveFamilyKeys, encodeBundle, identityFromSeed, seal, type Message } from '../core';
+import { createMessage, encodeBundle, identityFromSeed, seal, type Message } from '../core';
+import { deriveFamilyKeysForTest } from '../core/seal';
 import { kindLookup } from '../kinds/lookup';
 
 export const NOW = 1_800_000_000;
@@ -55,7 +56,7 @@ export function publicMessage(n: number, over: { place?: string | null; drill?: 
 }
 
 export async function sealedMessage(n: number, passphrase: string, text: string, createdAt = NOW - 120): Promise<Message> {
-  const keys = await deriveFamilyKeys(passphrase, TEST_ITERATIONS);
+  const keys = await deriveFamilyKeysForTest(passphrase, TEST_ITERATIONS);
   return createMessage(
     person(n),
     {

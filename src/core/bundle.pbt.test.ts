@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeBundle, encodeBundle, entrySize, MAX_HOPS, MAX_SINGLE_MESSAGE_BUNDLE_BYTES, selectBundle } from './bundle';
 import { splitFrames } from './framing';
 import { identityFromSeed } from './identity';
-import { createMessage, cborEncode } from './message';
+import { createMessage, cborEncode, MAX_SKEW_SECONDS } from './message';
 import { SEALED_PAYLOAD_MAX } from './message';
 import { emptyStore, ingest } from './store';
 import { identityArb, kinds, KIND_IDS, MAX_BODIES, messageArb } from './testkit';
@@ -63,7 +63,7 @@ describe('bundle', () => {
           }
           // With an unlimited budget everything eligible is taken.
           const all = selectBundle(store, now, Infinity, { drill }, kinds).entries;
-          const eligible = [...store.values()].filter((e) => e.message.expiresAt > now && e.message.drill === drill);
+          const eligible = [...store.values()].filter((e) => e.message.expiresAt > now && e.message.createdAt <= now + MAX_SKEW_SECONDS && e.message.drill === drill);
           expect(all.length).toBe(eligible.length);
         },
       ),

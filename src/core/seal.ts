@@ -25,10 +25,18 @@ const concat = (a: Uint8Array, b: Uint8Array): Uint8Array => {
 
 /**
  * The passphrase is NFKC-normalised and trimmed so full-width and half-width input agree.
- * `iterations` exists so tests can run fast; the app always uses the default.
- * Throws RangeError for an empty passphrase or fewer than 1 iteration (caller misuse).
+ * Always uses FAMILY_PBKDF2_ITERATIONS, so every device derives the same tag. Throws RangeError for an empty passphrase.
  */
-export async function deriveFamilyKeys(passphrase: string, iterations: number = FAMILY_PBKDF2_ITERATIONS): Promise<FamilyKeys> {
+export function deriveFamilyKeys(passphrase: string): Promise<FamilyKeys> {
+  return derive(passphrase, FAMILY_PBKDF2_ITERATIONS);
+}
+
+/** Test-only: fewer iterations so tests run fast. Keys differ from deriveFamilyKeys, so never use it in the app. Not in the barrel. */
+export function deriveFamilyKeysForTest(passphrase: string, iterations: number): Promise<FamilyKeys> {
+  return derive(passphrase, iterations);
+}
+
+async function derive(passphrase: string, iterations: number): Promise<FamilyKeys> {
   const normal = passphrase.normalize('NFKC').trim();
   if (normal.length === 0) throw new RangeError('empty passphrase');
   if (!Number.isInteger(iterations) || iterations < 1) throw new RangeError('bad iterations');

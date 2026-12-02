@@ -18,7 +18,7 @@ interface BoardStore {
 ## Correctness properties
 - G1 The gateway rejects a bundle containing any message that fails core verification and still stores the valid ones; the answer lists each rejection.
 - G2 `byTag` returns exactly the sealed messages with that tag; no unsealed message ever appears in a tag response.
-- G3 A non-drill public notice never appears on the default board.
+- G3 A non-drill public message never appears on the default board; outside drill mode only unsealed notices appear.
 - G4 After `prune(now)`, no expired message is returned by any query.
 - G5 Per-author cap holds under concurrent puts (sequential model in tests).
 - G6 Oversized body, malformed CBOR, and truncated deflate give 4xx, never 5xx.

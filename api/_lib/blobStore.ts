@@ -1,6 +1,6 @@
 import { BlobNotFoundError, del, get, head, list, put } from '@vercel/blob';
 import type { Message } from '../../src/core/types';
-import { effectiveExpiry, makeCursor, toHex, type BoardStore } from './store';
+import { effectiveExpiry, GLOBAL_LIVE_CAP, isPublicEntry, makeCursor, toHex, type BoardStore } from './store';
 
 // Layout (private Vercel Blob store, reached with BLOB_READ_WRITE_TOKEN):
 //   m/<id>                            JSON record with the message, commit marker written last
@@ -9,6 +9,7 @@ import { effectiveExpiry, makeCursor, toHex, type BoardStore } from './store';
 //   u/<invCreatedAt>-<d|r>-<id>       index: public notices, newest first (d = drill)
 //   a/<authorHex>/<expireAt>-<id>     index: live messages per author
 //   e/<expireAt>-<id>                 index: expiry order, used by prune
+//   i/<cursor>                        index: ingest order, used by prune to evict the oldest past the global cap
 // Index objects hold one byte; the pathname carries the data, so lists need no reads.
 // shortcut: place filtering and `since` list a whole prefix and filter in memory; fine for the hundreds of
 // live messages a drill produces, revisit with a real database if the board grows.
@@ -32,7 +33,7 @@ const dec = (_k: string, v: unknown) => {
 
 export class BlobBoardStore implements BoardStore {
   /** `root` namespaces every object; tests use a throwaway root. */
-  constructor(private root = '') {}
+  constructor(private root = '', private cap: number = GLOBAL_LIVE_CAP) {}
 
   private p(path: string) {
     return this.root + path;
@@ -40,7 +41,7 @@ export class BlobBoardStore implements BoardStore {
 
   private paths(r: Rec): string[] {
     const { m } = r;
-    const out = [`e/${pad(r.expireAt)}-${m.id}`, `a/${toHex(m.publicKey)}/${pad(r.expireAt)}-${m.id}`];
+    const out = [`e/${pad(r.expireAt)}-${m.id}`, `i/${r.cursor}`, `a/${toHex(m.publicKey)}/${pad(r.expireAt)}-${m.id}`];
     if (m.tag) out.push(`t/${toHex(m.tag)}/${r.cursor}`, `s/${r.cursor}`);
     else out.push(`u/${pad(99_999_999_999 - m.createdAt)}-${m.drill ? 'd' : 'r'}-${m.id}`);
     return out.map((x) => this.p(x));
@@ -93,7 +94,7 @@ export class BlobBoardStore implements BoardStore {
     for (let i = 0; i < names.length && out.length < limit; i += limit) {
       const recs = await this.readMany(names.slice(i, i + limit).map((n) => n.split('-')[2] ?? ''));
       for (const r of recs) {
-        if (r.expireAt > now && (place === null || r.m.place === place) && out.length < limit) out.push(r.m);
+        if (r.expireAt > now && isPublicEntry(r.m, drillOnly) && (place === null || r.m.place === place) && out.length < limit) out.push(r.m);
       }
     }
     return out;
@@ -122,6 +123,15 @@ export class BlobBoardStore implements BoardStore {
       const doomed = rec ? [...this.paths(rec), this.p(`m/${rec.m.id}`)] : [this.p(name)];
       // The message record goes first so readers never see an index entry for a half-deleted message.
       await del(doomed.reverse());
+      if (rec) n++;
+    }
+    // Global cap. shortcut: enforced here (at most every 30 s per instance) rather than on every put, so the cap is soft by
+    // what the write limits allow in between; move it into put with a counter if that matters.
+    const byAge = await this.listAll('i/');
+    for (const name of byAge.slice(0, Math.max(0, byAge.length - this.cap))) {
+      const cursor = name.slice(2);
+      const rec = await this.read(cursor.slice(cursor.indexOf('-') + 1));
+      await del(rec ? [...this.paths(rec), this.p(`m/${rec.m.id}`)].reverse() : [this.p(name)]);
       if (rec) n++;
     }
     return n;

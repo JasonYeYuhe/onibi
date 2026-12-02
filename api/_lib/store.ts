@@ -13,6 +13,16 @@ export interface BoardStore {
   prune(now: number): Promise<number>;
 }
 
+/** Most live messages the whole board holds. Past it the oldest ingested are evicted first. */
+export const GLOBAL_LIVE_CAP = 5000;
+
+/** What the public list may show: drill mode shows unsealed drill messages of any kind; otherwise unsealed notices. */
+export const isPublicEntry = (m: Message, drillOnly: boolean): boolean =>
+  m.tag === null && (drillOnly ? m.drill : m.kind === 'notice');
+
+/** Plain code-unit comparison; unlike localeCompare it does not depend on the runtime's locale. */
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** Drill messages never outlive this, whatever their own expiry says (requirement 7). */
 export const DRILL_MAX_SECONDS = 24 * 60 * 60;
 
@@ -44,6 +54,9 @@ export class MemoryBoardStore implements BoardStore {
   private rows = new Map<string, Row>();
   private seq = 0;
 
+  /** `cap` is the most rows kept; the oldest ingested go first. */
+  constructor(private cap: number = GLOBAL_LIVE_CAP) {}
+
   async put(m: Message, now: number): Promise<'stored' | 'duplicate'> {
     if (this.rows.has(m.id)) return 'duplicate';
     // Ingest order within one second is kept by bumping the clock never backwards.
@@ -55,21 +68,23 @@ export class MemoryBoardStore implements BoardStore {
       author: toHex(m.publicKey),
       tagHex: m.tag ? toHex(m.tag) : null,
     });
+    // Rows are only ever appended, so the Map's first key is the oldest ingested.
+    while (this.rows.size > this.cap) this.rows.delete(this.rows.keys().next().value as string);
     return 'stored';
   }
 
   async byTag(tagHex: string, limit: number): Promise<Message[]> {
     return [...this.rows.values()]
       .filter((r) => r.tagHex === tagHex.toLowerCase())
-      .sort((a, b) => a.cursor.localeCompare(b.cursor))
+      .sort((a, b) => cmp(a.cursor, b.cursor))
       .slice(0, limit)
       .map((r) => r.m);
   }
 
   async publicByPlace(place: string | null, drillOnly: boolean, now: number, limit: number): Promise<Message[]> {
     return [...this.rows.values()]
-      .filter((r) => r.tagHex === null && r.expireAt > now && (!drillOnly || r.m.drill) && (place === null || r.m.place === place))
-      .sort((a, b) => b.m.createdAt - a.m.createdAt || b.m.id.localeCompare(a.m.id))
+      .filter((r) => r.expireAt > now && isPublicEntry(r.m, drillOnly) && (place === null || r.m.place === place))
+      .sort((a, b) => b.m.createdAt - a.m.createdAt || cmp(b.m.id, a.m.id))
       .slice(0, limit)
       .map((r) => r.m);
   }
@@ -77,7 +92,7 @@ export class MemoryBoardStore implements BoardStore {
   async since(cursor: string | null, limit: number): Promise<{ messages: Message[]; cursor: string }> {
     const rows = [...this.rows.values()]
       .filter((r) => r.tagHex !== null && (cursor === null || r.cursor > cursor))
-      .sort((a, b) => a.cursor.localeCompare(b.cursor))
+      .sort((a, b) => cmp(a.cursor, b.cursor))
       .slice(0, limit);
     const last = rows[rows.length - 1];
     return { messages: rows.map((r) => r.m), cursor: last ? last.cursor : (cursor ?? '') };

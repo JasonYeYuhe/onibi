@@ -35,6 +35,10 @@ async function readBody(req: VercelRequest): Promise<Uint8Array | null> {
   return Buffer.concat(chunks);
 }
 
+/**
+ * The leftmost x-forwarded-for entry. Safe on Vercel, which overwrites the header with the real client address;
+ * anywhere else the client can set it and so choose its own rate-limit key. Prefer a platform-set header if you move hosts.
+ */
 function clientIp(req: VercelRequest): string {
   const fwd = req.headers['x-forwarded-for'];
   const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(',')[0]?.trim();

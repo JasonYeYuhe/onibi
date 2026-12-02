@@ -22,7 +22,7 @@ A message is a CBOR array with fixed positions (no maps), so the encoding has ex
 |---|---|---|---|
 | 0 | version | uint | `1`. Any other value is rejected with `version`. |
 | 1 | kind code | uint | Numeric code from the kind registry. Unknown code is rejected with `kind`. |
-| 2 | createdAt | uint32 | Unix seconds. |
+| 2 | createdAt | uint32 | Unix seconds. When the verifier is given a clock, at most 3600 s (`MAX_SKEW_SECONDS`) after it, else `future`. |
 | 3 | expiresAt | uint32 | Unix seconds. Must be greater than createdAt and at most `maxLifetimeSeconds` of the kind after it. |
 | 4 | drill | uint | `0` or `1`. |
 | 5 | name | text or null | At most 32 bytes. |
@@ -43,7 +43,11 @@ Elements 0 to 9 form the **signed array**. The **wire message** is the same arra
 - One encoded message is at most 1024 bytes; anything longer is rejected before parsing.
 - `decodeMessage` re-encodes the parsed message and requires byte equality with the input, so every single bit flip is detected (non-canonical encodings fail with `format`).
 
-Verification failures: `format`, `version`, `kind`, `size`, `time`, `signature`, `id`.
+Verification failures: `format`, `version`, `kind`, `size`, `time`, `signature`, `id`, `future`.
+
+`future` is the only failure that depends on the receiver's clock. Core has no clock, so it is checked only when the caller passes `now` to `verifyWire`, `verifyMessage`, `decodeMessage` or `decodeBundle`. `settle` (store) and `selectBundle` always drop or skip messages with `createdAt > now + 3600`; `ingestFromBundle` does so when given `now`. The gateway applies the same rule.
+
+Signatures are verified with Ed25519 `zip215: false` (strict RFC 8032 encodings): a small-order public key cannot be used to forge a signature.
 
 Hops, `receivedAt` and the delivered flag are **not** part of the message. They describe one device's copy and are never signed.
 
@@ -77,14 +81,16 @@ A bundle is the unit of one exchange: a CBOR array `[1, [entry, ...]]` where eac
 - At most 512 entries. The decompressed bundle is at most 65536 bytes.
 - Stored form: one flag byte followed by the body. Flag `0` means raw CBOR, flag `1` means raw deflate (RFC 1951, no zlib header) of the CBOR. The encoder picks deflate only when it is strictly smaller.
 - Decoding verifies every message. Entries whose message fails are dropped and counted as `rejected`. If nothing was dropped, re-encoding must reproduce the input exactly, so one bundle has one byte form.
-- Decompression is bounded: the output buffer is one byte larger than the cap, and filling it is an error (`size`). This blocks decompression bombs.
+- Decompression is bounded: the output buffer is one byte larger than the cap, and exceeding it is an error (`size`). This blocks decompression bombs. Input that is not valid deflate is `inflate`.
+- Canonical form is checked only when no entry was dropped. When some entries fail verification, the surviving entries are accepted without a per-entry canonical check (each message is still verified, and a message's own canonical form is only enforced by `decodeMessage`). The signature and ID do not depend on the bundle's byte form, so this cannot make a bad message valid.
+- An optional verify limit bounds signature work: entries past the limit are counted in `rejected` without being verified (the gateway uses 64).
 - Errors: `empty`, `flag`, `size`, `inflate`, `format`, `version`.
 
 ### Selection
 
 `selectBundle(store, now, budget, {drill})` takes messages in total order (priority descending, createdAt descending, id ascending), skipping expired messages, messages of the other drill mode and unknown kinds. The budget counts uncompressed CBOR entry bytes. An entry that does not fit is skipped and smaller later ones may still be taken.
 
-The engine uses a budget of 4968 bytes for Pass (8 frames of payload minus headroom) and 65472 bytes for the gateway upload.
+The engine uses a budget of 5000 bytes for Pass (8 frames of payload, 8 × 627, minus 16 bytes of headroom) and 65472 bytes for the gateway upload.
 
 ## Frames
 
@@ -96,11 +102,11 @@ offset  size  field
 1       4     bundle id (random, same in every frame of one bundle)
 5       2     index (0-based)
 7       2     total (1 to 256)
-9       n     payload slice (at most 623 bytes)
+9       n     payload slice (at most 627 bytes)
 9+n     4     CRC-32 (IEEE, reflected 0xEDB88320) over bytes 0 to 8+n
 ```
 
-- All frames except the last carry exactly 623 payload bytes. A bundle needs at most 256 frames.
+- All frames except the last carry exactly 627 payload bytes; `parseFrame` rejects a shorter non-last frame with `size`. A bundle needs at most 256 frames.
 - The reassembler locks onto the first frame's bundle id and total. Frames with another id or total are `foreign`; a repeat of an index is `duplicate`; a frame failing parse, version, CRC or index checks is `rejected`.
 - The bundle id is only a session label. It is not a secret and carries no authentication; integrity of the content comes from the message signatures.
 
@@ -176,7 +182,24 @@ SA0I/LT9U000V50QJGYGG430W50DF3/E9Q00FPDUES+707C8WED3793WE6LET34AECGVDB74HI9ASCDY
 
 - No forward secrecy and no sender anonymity: the public key is in every message, and the sealed tag links messages that share a passphrase.
 - A passphrase can be brute-forced offline by anyone holding a sealed message. PBKDF2 with 200000 iterations slows this but a short passphrase is weak.
-- Time is trusted from the device clock. A phone with a wrong clock can mint messages that others see as expired or far-future (expiry is checked against the receiver's clock; creation time in the future is not rejected).
+- Mass offline guessing: `/api/pull` returns every sealed message with its tag to anyone, and the PBKDF2 salt is fixed, so one guessed passphrase gives one tag that is compared against all messages at once. Use a long random passphrase (four or more random words). A per-family salt or a memory-hard function needs a wire change (see Future wire v2).
+- Sealed payloads carry no associated data: AES-GCM does not bind the ciphertext to the message that carries it. Anyone can copy a ciphertext and tag into a new message signed with their own key, and holders of the passphrase will read it as coming from the copier. Re-attribution cannot show text the passphrase holders could not already read.
+- Time is trusted from the device clock. A phone with a wrong clock can mint messages that others see as expired. A createdAt more than one hour ahead of the receiver's clock is rejected (`future`) wherever a clock is available; a sender whose clock runs more than an hour fast will not be accepted by the gateway.
 - The 4-byte bundle id can collide when two phones show different bundles to one camera; the reassembler then reports `foreign` for the mismatch in total, but equal ids with equal totals would mix frames and fail at decode (the bundle is dropped, no bad message is accepted).
 - Hops are unsigned and unauthenticated: a carrier can set any value.
 - Delivery is never proven by the protocol; only a gateway acknowledgement marks a message delivered.
+
+## Gateway rules (not wire)
+
+- At most 64 entries are looked at per upload; the rest are reported as `upload_cap` (or counted in `dropped`).
+- Per IP: 30 upload requests per minute, 120 messages per minute (charged per message), 120 reads per minute. Per author key: 20 messages per minute and 50 live messages. Counters for IPs and authors live in separate maps.
+- `createdAt` must not be more than 3600 s ahead of the gateway clock (`future`), and `expiresAt` must not be later than `now + maxLifetimeSeconds` of the kind (`lifetime`). Drill messages are also dropped after 24 hours.
+- The board holds at most 5000 live messages; past that the oldest ingested are evicted first (the Blob store does this during its prune sweep).
+- The sweep for expired messages runs at most once per 30 seconds per instance.
+- The public list returns unsealed messages only: notices, plus, while the board is in drill mode (default), unsealed drill messages of any kind. With `BOARD_PUBLIC_REAL=1` it returns unsealed notices (drill or not).
+
+## Future wire v2 (not implemented)
+
+- Bind the sealed payload to its message: use AES-GCM additional data `kindCode ‖ publicKey ‖ createdAt`.
+- A per-family salt or a memory-hard KDF against mass offline guessing.
+- Both change the wire format and need a version bump.
