@@ -67,5 +67,16 @@
   "lanterns.drill.load": "Load drill data",
   "lanterns.drill.loaded": "{n} drill flames added to Phone A.",
   "lanterns.drill.loaded.one": "1 drill flame added to Phone A.",
-  "lanterns.list.new": "New"
+  "lanterns.list.new": "New",
+  "lanterns.gateway.why": "Real messages are never posted from the demo; switch on Drill mode to try the real board.",
+  "lanterns.board.real": "REAL BOARD (drill only)",
+  "lanterns.real.note": "Drill mode is on. A phone that finds signal sends its DRILL flames to the real gateway, once per press.",
+  "lanterns.real.find.a": "Phone A finds signal (real gateway)",
+  "lanterns.real.find.b": "Phone B finds signal (real gateway)",
+  "lanterns.real.running": "Reaching the board…",
+  "lanterns.real.unreachable": "The board cannot be reached right now. Nothing was lost. Showing the simulated strip instead.",
+  "lanterns.real.boardError": "The board answered, but not in a way we understand. Try again in a moment.",
+  "lanterns.real.boardUnknown": "Press a button above to see what the real board holds.",
+  "lanterns.real.openBoard": "Open the board",
+  "lanterns.drill.passphrase": "The sealed drill flame opens with the passphrase \"{word}\". It is public on purpose: type it in the board's Family lookup to read it and reply."
 }

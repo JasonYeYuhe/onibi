@@ -1,7 +1,10 @@
 // Two Lanterns: two virtual phones in one tab. A pass runs the real path: frames -> QR pixels -> production
 // decoder -> the other lantern's catcher. See exchange.ts.
 import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { loadDrillData } from '../../app/sampleData';
+import { createGatewayClient, type GatewayClient } from '../../app/gatewayClient';
+import { hrefFor } from '../../app/router';
+import { syncLantern, syncMessage } from '../../app/sync';
+import { loadNotices, type Notice } from '../board/model';
 import { createLantern } from '../../app/engine';
 import type { Lantern, LanternItem } from '../../app/engine.types';
 import { LanternProvider, useLantern, useLanternItems, useLanternSettings } from '../../app/LanternContext';
@@ -11,12 +14,13 @@ import { KINDS, kindById } from '../../kinds/registry';
 import { memoryPersistence } from '../../storage/memory';
 import type { QrMatrix } from '../../transports/qr/encode';
 import { drawToCanvas } from '../../transports/qr/render';
-import { Button } from '../Button';
+import { Button, ButtonLink } from '../Button';
 import { Card } from '../Card';
 import { Flame } from '../Flame';
 import { SealedUnlock } from '../components/FlameCard';
 import { Ghost, type GhostMood } from '../Ghost';
 import { createBrowserIO, sharedDecoder } from './browserIO';
+import { DEMO_PASSPHRASE, loadDemoDrill } from './demoDrill';
 import { runExchange } from './exchange';
 import { flameProgress, IDLE, other, reduce, type Phase, type Side } from './phase';
 
@@ -299,7 +303,7 @@ function SignalToggle({
   );
 }
 
-function GatewayStrip({ lanterns, gateway }: { lanterns: Record<Side, Lantern>; gateway?: GatewayPort }) {
+function SimulatedBody({ lanterns, gateway }: { lanterns: Record<Side, Lantern>; gateway?: GatewayPort }) {
   const [board, setBoard] = useState<BoardEntry[]>([]);
   const locale = useLocale();
   // Stable identity so SignalToggle's effect does not restart on every render.
@@ -314,7 +318,6 @@ function GatewayStrip({ lanterns, gateway }: { lanterns: Record<Side, Lantern>; 
   });
 
   return (
-    <Card title={t('lanterns.gateway.title')}>
       <div className="flex flex-col gap-2">
         <p className="text-sm text-bone/70">{gateway ? t('lanterns.gateway.noteReal') : t('lanterns.gateway.note')}</p>
         <SignalToggle side="a" lantern={lanterns.a} gateway={gateway} onDelivered={onDelivered} />
@@ -346,6 +349,106 @@ function GatewayStrip({ lanterns, gateway }: { lanterns: Record<Side, Lantern>; 
           </ul>
         )}
       </div>
+  );
+}
+
+/** One press, one upload: a phone "finds signal" and syncs its pending DRILL flames with the real gateway. */
+function RealBody({
+  lanterns, client, onUnreachable,
+}: {
+  lanterns: Record<Side, Lantern>;
+  client: GatewayClient;
+  onUnreachable: (v: boolean) => void;
+}) {
+  const locale = useLocale();
+  const [running, setRunning] = useState<Side | null>(null);
+  const [status, setStatus] = useState<string>('');
+  const [notices, setNotices] = useState<Notice[] | null>(null);
+
+  async function findSignal(side: Side) {
+    if (running) return;
+    setRunning(side);
+    try {
+      const s = await syncLantern(lanterns[side], client);
+      if (s.state === 'offline' || (s.state === 'error' && s.error.kind !== 'http')) {
+        onUnreachable(true);
+        setStatus(t('lanterns.real.unreachable'));
+        return;
+      }
+      onUnreachable(false);
+      const m = syncMessage(s);
+      setStatus(t(m.key, m.vars));
+      const board = await loadNotices(client);
+      if (board.status === 'ok') setNotices(board.notices);
+      else if (board.status === 'offline') {
+        onUnreachable(true);
+        setStatus(t('lanterns.real.unreachable'));
+      } else setStatus(t('lanterns.real.boardError'));
+    } catch {
+      onUnreachable(true);
+      setStatus(t('lanterns.real.unreachable'));
+    } finally {
+      setRunning(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-bone/70">{t('lanterns.real.note')}</p>
+      {(['a', 'b'] as const).map((side) => (
+        <Button key={side} variant="quiet" disabled={running !== null} aria-disabled={running !== null} onClick={() => void findSignal(side)}>
+          {running === side ? t('lanterns.real.running') : t(`lanterns.real.find.${side}`)}
+        </Button>
+      ))}
+      <p role="status" className="min-h-6 text-sm">{status}</p>
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        {t('lanterns.board.title')}
+        <span className="rounded-md border border-fire/60 px-2 font-mono text-xs">{t('lanterns.board.real')}</span>
+      </h3>
+      {notices === null || notices.length === 0 ? (
+        <p className="text-sm text-bone/70">{notices === null ? t('lanterns.real.boardUnknown') : t('lanterns.board.empty')}</p>
+      ) : (
+        <ul className="flex flex-col gap-2" data-testid="real-board">
+          {notices.map((n) => {
+            const kind = kindById(n.kind);
+            return (
+              <li key={n.id} className="flex gap-2 rounded-xl border border-white/10 p-2 text-sm">
+                {kind && <KindIcon path={kind.icon} />}
+                <span className="min-w-0 flex-1 break-words">
+                  <span className="font-semibold">{kind ? kind.strings[locale].label : n.kind}</span> {n.text}
+                  <span className="block font-mono text-xs text-bone/70">
+                    {n.drill && `${t('lanterns.mode.drill')} · `}
+                    {n.place}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ButtonLink href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>
+    </div>
+  );
+}
+
+function GatewayStrip({
+  lanterns, gateway, drill, client,
+}: {
+  lanterns: Record<Side, Lantern>;
+  gateway?: GatewayPort;
+  drill: boolean;
+  client: GatewayClient;
+}) {
+  const real = drill && !gateway;
+  const [unreachable, setUnreachable] = useState(false);
+  return (
+    <Card title={t('lanterns.gateway.title')}>
+      <div className="flex flex-col gap-3">
+        {real && <RealBody lanterns={lanterns} client={client} onUnreachable={setUnreachable} />}
+        {(!real || unreachable) && <SimulatedBody lanterns={lanterns} gateway={gateway} />}
+        {!gateway && (!real || unreachable) && <p className="text-sm">{t('lanterns.gateway.why')}</p>}
+        {!gateway && !real && <ButtonLink variant="quiet" href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
+      </div>
     </Card>
   );
 }
@@ -354,7 +457,7 @@ function GatewayStrip({ lanterns, gateway }: { lanterns: Record<Side, Lantern>; 
 
 const MOOD: Record<Phase['kind'], GhostMood> = { idle: 'calm', running: 'calm', done: 'happy', failed: 'worried' };
 
-export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
+export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort; client?: GatewayClient }) {
   const locale = useLocale();
   const reduced = useReducedMotion();
   const [lanterns, setLanterns] = useState<Record<Side, Lantern> | null>(null);
@@ -366,6 +469,7 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
   const [drillNote, setDrillNote] = useState('');
   const abort = useRef<AbortController | null>(null);
   const drillId = useId();
+  const [realClient] = useState(() => client ?? createGatewayClient());
 
   useEffect(() => {
     let alive = true;
@@ -404,7 +508,7 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
 
   async function loadDrill() {
     if (!lanterns) return;
-    const n = await loadDrillData(lanterns.a);
+    const n = await loadDemoDrill(lanterns.a);
     await setBothDrill(true);
     setDrillNote(tn('lanterns.drill.loaded', n));
   }
@@ -441,6 +545,9 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
             </label>
           </div>
           <p role="status" className="min-h-6 text-sm">{drillNote}</p>
+          <p className="text-sm text-bone/70">
+            {t('lanterns.drill.passphrase', { word: DEMO_PASSPHRASE })}
+          </p>
           <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
             {(['a', 'b'] as const).map((side) => (
               <LanternProvider key={side} lantern={lanterns[side]}>
@@ -448,7 +555,7 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
               </LanternProvider>
             ))}
           </div>
-          <GatewayStrip lanterns={lanterns} gateway={gateway} />
+          <GatewayStrip lanterns={lanterns} gateway={gateway} drill={drill} client={realClient} />
         </>
       )}
     </section>

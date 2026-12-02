@@ -67,5 +67,16 @@
   "lanterns.drill.load": "訓練データを読み込む",
   "lanterns.drill.loaded": "訓練の火を{n}件、スマホAに追加しました。",
   "lanterns.drill.loaded.one": "訓練の火を1件、スマホAに追加しました。",
-  "lanterns.list.new": "新着"
+  "lanterns.list.new": "新着",
+  "lanterns.gateway.why": "デモから本物のメッセージが投稿されることはありません。本物の伝言板を試すには訓練モードをオンにしてください。",
+  "lanterns.board.real": "本物の伝言板（訓練のみ）",
+  "lanterns.real.note": "訓練モードです。電波をつかんだスマホは、訓練の火を本物のゲートウェイへ1回だけ送ります。",
+  "lanterns.real.find.a": "スマホAが電波をつかむ（本物のゲートウェイ）",
+  "lanterns.real.find.b": "スマホBが電波をつかむ（本物のゲートウェイ）",
+  "lanterns.real.running": "伝言板につなぎ中…",
+  "lanterns.real.unreachable": "いま伝言板につながりません。何も失われていません。かわりに模擬の表示を出します。",
+  "lanterns.real.boardError": "伝言板の返事を読み取れませんでした。少し待ってからもう一度どうぞ。",
+  "lanterns.real.boardUnknown": "上のボタンを押すと、本物の伝言板の中身が見えます。",
+  "lanterns.real.openBoard": "伝言板を開く",
+  "lanterns.drill.passphrase": "封をした訓練の火は合言葉「{word}」で開きます。わざと公開しています。伝言板の家族検索に入力すると読めて、返信もできます。"
 }
