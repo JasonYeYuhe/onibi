@@ -2,10 +2,18 @@ import en from './en.json';
 import ja from './ja.json';
 
 export type Locale = 'en' | 'ja';
-export type MessageKey = keyof typeof en;
+/** Core catalogue plus any `ns/<area>.en.json` and `ns/<area>.ja.json` pairs (one pair per feature area,
+ * so parallel work never edits the same file). Keys must be unique across files. */
+export type MessageKey = string;
 export const LOCALES: readonly Locale[] = ['en', 'ja'];
 
-export const catalogs: Record<Locale, Record<string, string>> = { en, ja };
+const merge = (base: Record<string, string>, parts: Record<string, Record<string, string>>) =>
+  Object.assign({}, base, ...Object.values(parts)) as Record<string, string>;
+const enParts = import.meta.glob<Record<string, string>>('./ns/*.en.json', { eager: true, import: 'default' });
+const jaParts = import.meta.glob<Record<string, string>>('./ns/*.ja.json', { eager: true, import: 'default' });
+
+export const catalogs: Record<Locale, Record<string, string>> = { en: merge(en, enParts), ja: merge(ja, jaParts) };
+export const namespaceFiles = { en: enParts, ja: jaParts };
 
 /** Where the chosen locale is remembered. Injected so tests and IndexedDB can supply their own. */
 export interface LocaleStorage {

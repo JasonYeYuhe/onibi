@@ -28,6 +28,18 @@ describe('catalogs', () => {
   });
 });
 
+describe('namespace catalogues', () => {
+  it('pair up and have identical keys, with no key defined twice', async () => {
+    const { namespaceFiles, catalogs } = await import('./index');
+    const names = (m: Record<string, unknown>) => Object.keys(m).map((k) => k.replace(/\.(en|ja)\.json$/, '')).sort();
+    expect(names(namespaceFiles.ja)).toEqual(names(namespaceFiles.en));
+    const sorted = (o: Record<string, string>) => Object.keys(o).sort();
+    expect(sorted(catalogs.ja)).toEqual(sorted(catalogs.en));
+    const all = Object.values(namespaceFiles.en).flatMap((p) => Object.keys(p)).concat(Object.keys(en));
+    expect(new Set(all).size).toBe(all.length);
+  });
+});
+
 describe('t()', () => {
   it('translates per locale and fills variables', () => {
     expect(t('flame.label', { percent: 40 }, 'en')).toBe('Flame, 40 percent');
