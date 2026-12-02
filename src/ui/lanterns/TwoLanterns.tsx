@@ -172,7 +172,7 @@ function Viewfinder({ reduced }: { reduced: boolean }) {
 }
 
 function Phone({
-  side, phase, shown, busy, onPass, locale, reduced,
+  side, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary,
 }: {
   side: Side;
   phase: Phase;
@@ -181,6 +181,8 @@ function Phone({
   onPass: (from: Side) => void;
   locale: Locale;
   reduced: boolean;
+  bothEmpty: boolean;
+  primary: boolean;
 }) {
   const settings = useLanternSettings();
   const all = useLanternItems();
@@ -191,6 +193,7 @@ function Phone({
   const failed = phase.kind === 'failed' && phase.from === side ? phase : null;
   const fresh = new Set(done?.addedIds ?? []);
   const running = phase.kind === 'running';
+  const hintId = useId();
 
   return (
     <Card>
@@ -237,15 +240,26 @@ function Phone({
 
         <KindleForm locale={locale} />
 
-        <Button disabled={running || busy} aria-disabled={running || busy} onClick={() => onPass(side)}>
+        <Button
+          variant={primary ? 'primary' : 'quiet'}
+          disabled={running || busy || bothEmpty}
+          aria-disabled={running || busy || bothEmpty}
+          aria-describedby={bothEmpty ? `${hintId}` : undefined}
+          onClick={() => onPass(side)}
+        >
           {running || busy ? t('lanterns.pass.busy') : t(`lanterns.pass.to.${other(side)}`)}
         </Button>
+        {bothEmpty && (
+          <p id={hintId} className="text-sm text-bone/70">
+            {t('lanterns.pass.nothing')}
+          </p>
+        )}
 
         <h4 className="text-sm font-semibold">{t('lanterns.list.title')}</h4>
         {items.length === 0 ? (
           <p className="text-sm text-bone/70">{t('lanterns.list.empty')}</p>
         ) : (
-          <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+          <ul className="flex flex-col gap-2">
             {items.map((i) => (
               <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} />
             ))}
@@ -354,11 +368,13 @@ function SimulatedBody({ lanterns, gateway }: { lanterns: Record<Side, Lantern>;
 
 /** One press, one upload: a phone "finds signal" and syncs its pending DRILL flames with the real gateway. */
 function RealBody({
-  lanterns, client, onUnreachable,
+  lanterns, client, onUnreachable, primary,
 }: {
   lanterns: Record<Side, Lantern>;
   client: GatewayClient;
   onUnreachable: (v: boolean) => void;
+  /** The gateway action is the next step, so Phone A's button is the primary one. */
+  primary: boolean;
 }) {
   const locale = useLocale();
   const [running, setRunning] = useState<Side | null>(null);
@@ -396,7 +412,7 @@ function RealBody({
     <div className="flex flex-col gap-2">
       <p className="text-sm text-bone/70">{t('lanterns.real.note')}</p>
       {(['a', 'b'] as const).map((side) => (
-        <Button key={side} variant="quiet" disabled={running !== null} aria-disabled={running !== null} onClick={() => void findSignal(side)}>
+        <Button key={side} variant={primary && side === 'a' ? 'primary' : 'quiet'} disabled={running !== null} aria-disabled={running !== null} onClick={() => void findSignal(side)}>
           {running === side ? t('lanterns.real.running') : t(`lanterns.real.find.${side}`)}
         </Button>
       ))}
@@ -426,25 +442,26 @@ function RealBody({
           })}
         </ul>
       )}
-      <ButtonLink href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>
+      <ButtonLink variant="quiet" href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>
     </div>
   );
 }
 
 function GatewayStrip({
-  lanterns, gateway, drill, client,
+  lanterns, gateway, drill, client, primary,
 }: {
   lanterns: Record<Side, Lantern>;
   gateway?: GatewayPort;
   drill: boolean;
   client: GatewayClient;
+  primary: boolean;
 }) {
   const real = drill && !gateway;
   const [unreachable, setUnreachable] = useState(false);
   return (
     <Card title={t('lanterns.gateway.title')}>
       <div className="flex flex-col gap-3">
-        {real && <RealBody lanterns={lanterns} client={client} onUnreachable={setUnreachable} />}
+        {real && <RealBody lanterns={lanterns} client={client} onUnreachable={setUnreachable} primary={primary} />}
         {(!real || unreachable) && <SimulatedBody lanterns={lanterns} gateway={gateway} />}
         {!gateway && (!real || unreachable) && <p className="text-sm">{t('lanterns.gateway.why')}</p>}
         {!gateway && !real && <ButtonLink variant="quiet" href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
@@ -455,7 +472,20 @@ function GatewayStrip({
 
 // ---- the section ----------------------------------------------------------------------------------------
 
-const MOOD: Record<Phase['kind'], GhostMood> = { idle: 'calm', running: 'calm', done: 'happy', failed: 'worried' };
+const MOOD: Record<string, GhostMood> = { idle: 'calm', running: 'calm', done: 'happy', failed: 'worried', nothing: 'calm' };
+
+/** True while neither phone holds any flame. */
+function useBothEmpty(lanterns: Record<Side, Lantern> | null): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      if (!lanterns) return () => {};
+      const offs = [lanterns.a.subscribe(cb), lanterns.b.subscribe(cb)];
+      return () => offs.forEach((off) => off());
+    },
+    () => (lanterns ? lanterns.a.items().length === 0 && lanterns.b.items().length === 0 : true),
+    () => true,
+  );
+}
 
 export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort; client?: GatewayClient }) {
   const locale = useLocale();
@@ -513,7 +543,14 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
     setDrillNote(tn('lanterns.drill.loaded', n));
   }
 
-  const ghostKey = phase.kind;
+  const bothEmpty = useBothEmpty(lanterns);
+  const [passed, setPassed] = useState(false);
+  useEffect(() => {
+    if (phase.kind === 'done') setPassed(true);
+  }, [phase.kind]);
+  // The one mint button follows the step: load data, then pass, then reach signal.
+  const step: 'load' | 'pass' | 'signal' = bothEmpty ? 'load' : passed ? 'signal' : 'pass';
+  const ghostKey = phase.kind === 'failed' && phase.reason === 'nothing' ? 'nothing' : phase.kind;
 
   return (
     // Breaks out of the shared max-w-xl column (centred, up to 64rem wide) so the two phones sit side by side.
@@ -524,38 +561,44 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
         .onibi-sweep { animation: onibi-sweep 1.2s linear infinite alternate; }
         @media (prefers-reduced-motion: reduce) { .onibi-sweep { animation: none; display: none; } }
       `}</style>
-      <h2 id="two-lanterns-h" tabIndex={-1} className="text-2xl font-semibold">{t('lanterns.title')}</h2>
-      <p>{t('lanterns.intro')}</p>
-      <ol className="flex flex-col gap-1 font-mono text-sm">
-        <li>{t('lanterns.step1')}</li>
-        <li>{t('lanterns.step2')}</li>
-        <li>{t('lanterns.step3')}</li>
-      </ol>
-      <Ghost mood={MOOD[ghostKey]} line={t(`lanterns.ghost.${ghostKey}`)} />
+      {/* The intro keeps the page column's width and left edge; only the two phones use the wide block. */}
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <h2 id="two-lanterns-h" tabIndex={-1} className="text-2xl font-semibold">{t('lanterns.title')}</h2>
+        <p>{t('lanterns.intro')}</p>
+        <ol className="flex flex-col gap-1 font-mono text-sm">
+          <li>{t('lanterns.step1')}</li>
+          <li>{t('lanterns.step2')}</li>
+          <li>{t('lanterns.step3')}</li>
+        </ol>
+        <Ghost mood={MOOD[ghostKey] ?? 'calm'} line={t(`lanterns.ghost.${ghostKey}`)} />
+      </div>
 
       {loadError && <p role="alert">{t('lanterns.loadError')}</p>}
       {!lanterns && !loadError && <p role="status">{t('lanterns.loading')}</p>}
       {lanterns && (
         <>
-          <div className="flex flex-wrap items-center gap-x-4">
-            <Button variant="quiet" onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
-            <label htmlFor={drillId} className="flex min-h-12 items-center gap-3">
-              <input id={drillId} type="checkbox" role="switch" className="size-6 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
-              <span>{t('lanterns.drillSwitch')}</span>
-            </label>
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-x-4">
+              <Button variant={step === 'load' ? 'primary' : 'quiet'} onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
+              <label htmlFor={drillId} className="flex min-h-12 items-center gap-3">
+                <input id={drillId} type="checkbox" role="switch" className="size-6 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
+                <span>{t('lanterns.drillSwitch')}</span>
+              </label>
+            </div>
+            <p role="status" className="min-h-6 text-sm">{drillNote}</p>
+            <p className="text-sm text-bone/70">
+              {t('lanterns.drill.passphrase', { word: DEMO_PASSPHRASE })}
+            </p>
+
           </div>
-          <p role="status" className="min-h-6 text-sm">{drillNote}</p>
-          <p className="text-sm text-bone/70">
-            {t('lanterns.drill.passphrase', { word: DEMO_PASSPHRASE })}
-          </p>
           <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
             {(['a', 'b'] as const).map((side) => (
               <LanternProvider key={side} lantern={lanterns[side]}>
-                <Phone side={side} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} />
+                <Phone side={side} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === 'a'} />
               </LanternProvider>
             ))}
           </div>
-          <GatewayStrip lanterns={lanterns} gateway={gateway} drill={drill} client={realClient} />
+          <GatewayStrip lanterns={lanterns} gateway={gateway} drill={drill} client={realClient} primary={step === 'signal'} />
         </>
       )}
     </section>

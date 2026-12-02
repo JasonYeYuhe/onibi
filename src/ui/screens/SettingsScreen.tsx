@@ -6,6 +6,7 @@ import { FRAME_SIZES } from '../../core/framing';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { Ghost } from '../Ghost';
+import { InstallPrompt } from '../InstallPrompt';
 import { requestPersistence, type PersistState } from '../persistHint';
 
 export function SettingsScreen() {
@@ -115,6 +116,9 @@ export function SettingsScreen() {
 
       <Card title={t('settings.install.title')}>
         <p className="mb-3">{t('settings.install.hint')}</p>
+        <div className="mb-4">
+          <InstallPrompt />
+        </div>
         <Button variant="quiet" onClick={() => void requestPersistence().then(setPersist)}>
           {t('settings.persist.button')}
         </Button>

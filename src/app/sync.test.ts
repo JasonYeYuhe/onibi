@@ -3,7 +3,7 @@ import type { Lantern } from './engine.types';
 import { createGatewayClient } from './gatewayClient';
 import { bundleOf, makeServer, publicMessage, sealedMessage } from './gatewayTestkit';
 import { catalogs } from '../i18n';
-import { AutoSync, syncLantern, syncMessage } from './sync';
+import { AutoSync, reportMessage, syncLantern, syncMessage } from './sync';
 
 /** Just the parts of a Lantern that sync touches. */
 function fakeLantern(pendingIds: { bytes: Uint8Array; ids: string[] } | null, cursor: string | null = null) {
@@ -100,6 +100,30 @@ describe('syncMessage', () => {
     expect(syncMessage({ state: 'ok', delivered: 0, received: 0 }).key).toBe('sync.nothing');
     expect(syncMessage({ state: 'ok', delivered: 1, received: 1 }).key).toBe('sync.both');
     expect(syncMessage({ state: 'error', error: { kind: 'bad-response' }, delivered: 0, received: 0 }).key).toBe('sync.error');
+  });
+});
+
+describe('reportMessage and AutoSync report', () => {
+  it('words a report as delivered and picked up, never as replies', () => {
+    expect(reportMessage({ delivered: 1, pickedUp: 0, at: 0 }).key).toBe('sync.delivered.one');
+    expect(reportMessage({ delivered: 0, pickedUp: 2, at: 0 })).toEqual({ key: 'sync.received', vars: { n: 2 } });
+    expect(reportMessage({ delivered: 2, pickedUp: 3, at: 0 }).key).toBe('sync.both');
+    expect(catalogs.en['sync.received']).toMatch(/sealed flames to carry/);
+    expect(catalogs.en['sync.received']).not.toMatch(/repl/i);
+  });
+
+  it('keeps a report only after a sync that changed something', async () => {
+    const s = makeServer();
+    const client = createGatewayClient({ fetch: s.fetch });
+    const { lantern } = fakeLantern(null);
+    const auto = new AutoSync({ lantern, client, now: () => 1234 });
+    await auto.syncNow();
+    expect(auto.getReport()).toBeNull();
+    await client.upload(bundleOf(await sealedMessage(1, 'pass', 'hi')));
+    await auto.syncNow();
+    expect(auto.getReport()).toEqual({ delivered: 0, pickedUp: 1, at: 1234 });
+    await auto.syncNow();
+    expect(auto.getReport()?.pickedUp).toBe(1);
   });
 });
 

@@ -52,6 +52,7 @@ export function KindleScreen() {
   const def = kindById(kind);
   const bytes = byteCount(body);
   const chars = charCount(body);
+  const empty = body.trim().length === 0;
   const tooLong = bytes > LIMITS.bodyBytes || chars > LIMITS.bodyChars;
 
   const submit = async (e: FormEvent) => {
@@ -126,13 +127,13 @@ export function KindleScreen() {
           return (
             <label
               key={k.id}
-              className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border p-3 ${
-                on ? 'border-2 border-bone bg-white/10' : urgent ? 'border-ember/60' : 'border-white/20'
+              className={`grid min-h-14 cursor-pointer grid-cols-[1.25rem_1.5rem_1fr] items-start gap-x-3 rounded-2xl border p-3 ${
+                on ? (urgent ? 'border-2 border-ember bg-white/10' : 'border-2 border-bone bg-white/10') : 'border-white/20'
               }`}
             >
-              <input type="radio" name="kind" value={k.id} checked={on} onChange={() => setKind(k.id)} className="mt-1 h-5 w-5" />
-              <KindIcon path={k.icon} className={`mt-0.5 h-6 w-6 shrink-0 ${urgent ? 'text-ember' : 'text-fire'}`} />
-              <span>
+              <input type="radio" name="kind" value={k.id} checked={on} onChange={() => setKind(k.id)} className="mt-0.5 h-5 w-5" />
+              <KindIcon path={k.icon} className={`h-6 w-6 shrink-0 ${urgent ? 'text-ember' : 'text-fire'}`} />
+              <span className="min-w-0">
                 <span className="block font-semibold">
                   {k.strings[loc].label}
                   {on && <span className="sr-only"> ({t('kindle.selected')})</span>}
@@ -201,9 +202,16 @@ export function KindleScreen() {
         </p>
       )}
 
-      <Button type="submit" disabled={busy || body.trim().length === 0}>
-        {t('kindle.submit')}
-      </Button>
+      <div className="flex flex-col gap-2">
+        <Button type="submit" disabled={busy || empty} aria-describedby={empty ? 'kindle-submit-hint' : undefined}>
+          {t('kindle.submit')}
+        </Button>
+        {empty && (
+          <p id="kindle-submit-hint" className="text-sm text-bone/70">
+            {t('kindle.submit.hint')}
+          </p>
+        )}
+      </div>
     </form>
   );
 }

@@ -2,6 +2,10 @@ import { t } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
 import { useLanternItems } from '../../app/LanternContext';
 import { hrefFor } from '../../app/router';
+import { useState } from 'react';
+import { installCardSeen, markInstallCardSeen, useInstallMode } from '../../app/install';
+import { InstallPrompt } from '../InstallPrompt';
+import { Card } from '../Card';
 import { ButtonLink } from '../Button';
 import { Ghost } from '../Ghost';
 import { FlameCard } from '../components/FlameCard';
@@ -25,6 +29,12 @@ function Section({ title, items, now }: { title: string; items: LanternItem[]; n
 export function LanternScreen() {
   useLocale();
   const items = useLanternItems();
+  const installMode = useInstallMode();
+  const [cardGone, setCardGone] = useState(installCardSeen);
+  const hideCard = () => {
+    markInstallCardSeen();
+    setCardGone(true);
+  };
   const now = Math.floor(Date.now() / 1000);
   const sorted = [...items].sort((a, b) => b.receivedAt - a.receivedAt || b.createdAt - a.createdAt);
   const real = sorted.filter((i) => !i.drill);
@@ -39,6 +49,11 @@ export function LanternScreen() {
           <p>{t('lantern.empty')}</p>
           <ButtonLink href={hrefFor('kindle')}>{t('lantern.empty.action')}</ButtonLink>
         </div>
+      )}
+      {items.length > 0 && installMode !== 'none' && !cardGone && (
+        <Card title={t('install.title')}>
+          <InstallPrompt onDone={hideCard} onDismiss={hideCard} />
+        </Card>
       )}
       {real.length > 0 && <Section title={t('lantern.section.real')} items={real} now={now} />}
       {drill.length > 0 && <Section title={t('lantern.section.drill')} items={drill} now={now} />}

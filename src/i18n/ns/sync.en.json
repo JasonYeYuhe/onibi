@@ -3,11 +3,12 @@
   "sync.syncing": "Syncing…",
   "sync.offline": "Offline",
   "sync.nothing": "Nothing new",
-  "sync.delivered": "Delivered {n} flames",
-  "sync.delivered.one": "Delivered 1 flame",
-  "sync.received": "Received {n} replies",
-  "sync.received.one": "Received 1 reply",
-  "sync.both": "Delivered {delivered}, received {received}",
-  "sync.interrupted": "Signal dropped part-way. Delivered {delivered}, received {received}.",
-  "sync.error": "The board could not be reached properly. Delivered {delivered}, received {received}."
+  "sync.delivered": "Delivered {n} flames to the board",
+  "sync.delivered.one": "Delivered 1 flame to the board",
+  "sync.received": "Picked up {n} sealed flames to carry",
+  "sync.received.one": "Picked up 1 sealed flame to carry",
+  "sync.both": "Delivered {delivered} to the board, picked up {received} sealed to carry",
+  "sync.interrupted": "Signal dropped part-way. Delivered {delivered}, picked up {received}.",
+  "sync.error": "The board could not be reached properly. Delivered {delivered}, picked up {received}.",
+  "sync.at": "{message} at {time}"
 }
