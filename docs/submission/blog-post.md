@@ -1,0 +1,46 @@
+# When the network dies, the messages walk: building Onibi with Kiro
+
+*This post was written for the Kiroween 2026 hackathon (category: Resurrection).*
+
+Voice note: this draft is in a neutral builder voice. Places marked `TODO(human)` need Jason's own words, and the post must be published on a third-party platform before the deadline (Saturday 5 December 2026, 07:00 JST) to count for the blog bonus. Every Kiro claim below is backed by `docs/kiro-log.md`.
+
+## The problem
+
+After a major earthquake the mobile network can be down for days. People still move: volunteers, drivers, neighbours walking between shelters. Japan's official tools for this moment (the 171 message dial, web171, carrier message boards) need a working network at the sender's end. `TODO(human)`: add one or two figures after re-reading the source named in docs/BRIEF.md section 2; do not copy numbers from this draft.
+
+## The dead technology
+
+FidoNet (1984) was a network of bulletin-board systems. A node stored mail and passed it to the next node whenever the two happened to connect. Nobody ran a central server. Onibi (鬼火, "ghost fire") brings that shape back: a phone is a node, a person walking is the link, and an animated QR code is the modem.
+
+A message is a flame. You write it on your phone with no signal, and your phone signs it. You show a QR code and another phone scans it. That phone now carries your flame along with others. The first carrier who reaches signal uploads everything to a public board, where family can look it up and reply. The reply walks back the same way.
+
+`TODO(human)`: a personal line on why this problem, for example a memory of a quake or a blackout.
+
+## What got built
+
+A web page you open once. After that it works with no network: no account, no install, no pairing. The only permission is the camera. It is written in TypeScript with a pure core library (no DOM, network, clock or randomness) that the phone app, the Two Lanterns demo and the gateway all share. The wire format is documented in `docs/protocol.md`, down to a worked example in bytes.
+
+Family messages are sealed with a passphrase (合言葉) on the device; the server only ever sees a tag and ciphertext. The limits are written down in the README: signatures prove the same device wrote a message, not who someone is, and a short passphrase can be guessed offline.
+
+Two Lanterns puts two virtual phones in one browser tab. The frames are drawn as real QR pixels and read back by the production decoder, so anyone with a laptop can watch a message cross over in a minute.
+
+## How Kiro was used
+
+- **Specs.** Three specs (core protocol, PWA, gateway and board) with requirements, design and correctness properties. One requirement, a 360-byte body cap, forced the frame size early: 640 bytes.
+- **Steering.** Always-on product, tech and structure files, and file-scoped files for protocol invariants and the design language.
+- **Custom agents.** A read-only protocol auditor found two high-severity bugs no test had covered: a far-future timestamp could push a message to the top of every phone and the board for decades, and the gateway's rate limits counted bundles, not messages.
+- **Property-based testing.** Fifteen properties with fast-check. The most instructive counterexample was in the test, not the code: the comparator in the bundle-selection property had its sign inverted twice.
+- **Hooks.** The standalone hook files did not fire under Kiro CLI; hooks had to be moved into the agent definition. Generation hooks worked well there (saving a kind spec generated a new kind); guard hooks are silent to the model.
+- **MCP.** Playwright and Context7 servers start under the CLI agent.
+- **Crew and CLI.** Parallel Crew workers built the areas at once from written briefs; the CLI finished one small steering-driven task, adding a message kind, in 36 seconds.
+- **Powers.** Looked at, none adopted, with reasons.
+
+It did not all work. The IDE and Kiro Web were not used. The sandbox refused a project MCP file. A host guard blocked commands whose text merely contained a publish command. `TODO(human)`: what surprised you most, and whether the spec-driven parts or the vibe-coded Ghost and Flame felt better to work on.
+
+## What the two-phone test showed
+
+`TODO(human)`: fill in after the real test (docs/PHONE_TEST.md): which frame size and speed worked, what failed, what you changed.
+
+## Try it
+
+https://onibi-eta.vercel.app · code and write-up: https://github.com/JasonYeYuhe/onibi · video `TODO(human)`.
