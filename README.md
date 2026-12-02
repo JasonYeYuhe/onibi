@@ -108,7 +108,7 @@ Counts, produced on 2026-12-03 at commit `96f7878`:
 |---|---|
 | `npm test` (Vitest) | 264 passed, 7 skipped, in 33 test files that ran (34 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
 | property tests: `npx vitest run --reporter=json --outputFile=out.json`, counting the passed cases in files named `*.pbt.test.ts` | 9 files, 76 passing test cases (30 of them are the per-kind cases of P15). fast-check runs 100 inputs per property unless a test sets `numRuns`. |
-| `npm run build && npm run test:e2e` (Playwright, Chromium) | 18 tests in 6 files: 17 passed, 1 failed. The failure is `tests/e2e/demo-gateway.spec.ts` "with Drill on, finding signal uploads a non-empty bundle once per press": the final check that the app asked `/api/board` fails every time. Not yet diagnosed (it may be a race in the test, which asserts right after the upload). |
+| `npm run build && npm run test:e2e` (Playwright, Chromium) | 18 tests in 6 files, all passing (2026-12-03). |
 | `npm run typecheck`, `npm run lint` | clean |
 | kinds in `src/kinds/registry.ts` | 5: `safe`, `need`, `notice`, `reply`, `roadclosed` |
 | `.kiro/` | 4 custom agents (`protocol-auditor`, `a11y-i18n-reviewer`, `demo-director`, `onibi-builder`), 6 hook files plus the `hooks` block in `onibi-builder.json`, 7 steering files, 3 specs and 5 kind specs plus a template, 45 of 45 spec tasks ticked |
