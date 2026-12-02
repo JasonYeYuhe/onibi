@@ -1,11 +1,13 @@
 import { t } from '../i18n';
 import { useLocale } from '../app/useLocale';
 import { hrefFor, type Route } from '../app/router';
-import { ButtonLink } from './Button';
+import { Button } from './Button';
 import { Card } from './Card';
 import { Flame } from './Flame';
 import { Ghost, type GhostMood } from './Ghost';
 import { TwoLanternsSection } from './lanterns/TwoLanterns';
+import { LoopFlow } from './lanterns/LoopFlow';
+import { AboutScreen } from './screens/AboutScreen';
 import { KindleScreen } from './screens/KindleScreen';
 import { LanternScreen } from './screens/LanternScreen';
 import { PassScreen } from './screens/PassScreen';
@@ -47,23 +49,38 @@ function Placeholder({ route }: { route: Route }) {
   );
 }
 
+function scrollToLanterns() {
+  const el = document.getElementById('two-lanterns');
+  if (!el) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+}
+
 function Landing() {
   return (
     <Page route="landing">
       <p className="text-lg">{t('app.tagline')}</p>
       <p>{t('landing.pitch')}</p>
       <p>{t('landing.pitch.offline')}</p>
+      <LoopFlow />
+      <Card title={t('landing.why.title')}>
+        <p>{t('landing.why.body')}</p>
+        <p className="mt-2 text-sm text-bone/70">{t('landing.why.source')}</p>
+      </Card>
       <Card title={t('landing.try.title')}>
         <ol className="mb-4 list-decimal space-y-1 pl-6">
           <li>{t('landing.try.step1')}</li>
           <li>{t('landing.try.step2')}</li>
           <li>{t('landing.try.step3')}</li>
         </ol>
-        <ButtonLink href={hrefFor('kindle')}>{t('landing.try.start')}</ButtonLink>
+        <Button onClick={scrollToLanterns}>{t('landing.try.start')}</Button>
       </Card>
-      <section id="two-lanterns" aria-label={t('landing.two.title')} data-testid="two-lanterns">
+      <section id="two-lanterns" aria-label={t('landing.two.title')} data-testid="two-lanterns" className="scroll-mt-4">
         <TwoLanternsSection />
       </section>
+      <a href={hrefFor('about')} className="inline-flex min-h-12 items-center underline underline-offset-4">
+        {t('landing.about')}
+      </a>
     </Page>
   );
 }
@@ -77,5 +94,6 @@ export function Screen({ route }: { route: Route }) {
   if (route === 'catch') return <CatchScreen />;
   if (route === 'board') return <BoardScreen />;
   if (route === 'settings') return <SettingsScreen />;
+  if (route === 'about') return <AboutScreen />;
   return <Placeholder route={route} />;
 }

@@ -57,6 +57,9 @@ interface BoardEntry {
   via: Side;
 }
 
+/** One/other plural: `<key>.one` for exactly 1, `<key>` otherwise. */
+const tn = (key: string, n: number) => t(n === 1 ? `${key}.one` : key, { n });
+
 // ---- pieces -------------------------------------------------------------------------------------------
 
 function ModeBadge({ drill }: { drill: boolean }) {
@@ -95,7 +98,7 @@ function ItemRow({ item, locale, fresh }: { item: LanternItem; locale: Locale; f
           {fresh && <span className="text-fire">{t('lanterns.list.new')}</span>}
           {item.drill && <span>{t('lanterns.mode.drill')}</span>}
           <span>{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
-          <span>{t('lanterns.list.hops', { n: item.hops })}</span>
+          <span>{tn('lanterns.list.hops', item.hops)}</span>
           <span>{item.delivered ? t('lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
         </p>
       </div>
@@ -211,9 +214,9 @@ function Phone({
           <div className="flex items-center gap-3" role="status">
             <Flame progress={1} size={56} decorative />
             <p className="text-sm">
-              {t('lanterns.pass.caught', { n: done.added })}
+              {tn('lanterns.pass.caught', done.added)}
               {done.known > 0 && ` ${t('lanterns.pass.known', { n: done.known })}`}
-              {done.rejected > 0 && ` ${t('lanterns.pass.rejected', { n: done.rejected })}`}
+              {done.rejected > 0 && ` ${tn('lanterns.pass.rejected', done.rejected)}`}
             </p>
           </div>
         )}
@@ -398,12 +401,14 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
     if (!lanterns) return;
     const n = await loadDrillData(lanterns.a);
     await setBothDrill(true);
-    setDrillNote(t('lanterns.drill.loaded', { n }));
+    setDrillNote(tn('lanterns.drill.loaded', n));
   }
 
   const ghostKey = phase.kind;
 
   return (
+    // Breaks out of the shared max-w-xl column (centred, up to 64rem wide) so the two phones sit side by side.
+    <div className="relative left-1/2 w-[min(64rem,calc(100vw-2rem))] -translate-x-1/2">
     <section className="@container flex flex-col gap-4" aria-labelledby="two-lanterns-h">
       <style>{`
         @keyframes onibi-sweep { from { top: 0 } to { top: calc(100% - 4px) } }
@@ -442,5 +447,6 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
         </>
       )}
     </section>
+    </div>
   );
 }

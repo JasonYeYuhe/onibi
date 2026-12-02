@@ -11,6 +11,7 @@
   "catch.done.added": "{count} new",
   "catch.done.known": "{count} already known",
   "catch.done.rejected": "{count} could not be verified and were left out",
+  "catch.done.rejected.one": "1 could not be verified and was left out",
   "catch.done.none": "Nothing new this time.",
   "catch.item.sealed": "Sealed message",
   "catch.item.hops": "{hops} hops",
