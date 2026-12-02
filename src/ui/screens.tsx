@@ -1,10 +1,17 @@
-import { t, setLocale, LOCALES, type Locale } from '../i18n';
+import { t } from '../i18n';
 import { useLocale } from '../app/useLocale';
 import { hrefFor, type Route } from '../app/router';
-import { Button, ButtonLink } from './Button';
+import { ButtonLink } from './Button';
 import { Card } from './Card';
 import { Flame } from './Flame';
 import { Ghost, type GhostMood } from './Ghost';
+import { TwoLanternsSection } from './lanterns/TwoLanterns';
+import { KindleScreen } from './screens/KindleScreen';
+import { LanternScreen } from './screens/LanternScreen';
+import { PassScreen } from './screens/PassScreen';
+import { CatchScreen } from './screens/CatchScreen';
+import { BoardScreen } from './screens/BoardScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 
 const MOOD: Record<Route, GhostMood> = {
   landing: 'happy',
@@ -54,30 +61,9 @@ function Landing() {
         </ol>
         <ButtonLink href={hrefFor('kindle')}>{t('landing.try.start')}</ButtonLink>
       </Card>
-      {/* Two Lanterns mounts here (PWA task 9). */}
-      <section id="two-lanterns" aria-label={t('landing.two.title')} data-testid="two-lanterns" />
-    </Page>
-  );
-}
-
-function Settings() {
-  const locale = useLocale();
-  return (
-    <Page route="settings">
-      <Card title={t('settings.language')}>
-        <div className="flex gap-3" role="group" aria-label={t('settings.language')}>
-          {LOCALES.map((l: Locale) => (
-            <Button
-              key={l}
-              variant={l === locale ? 'primary' : 'quiet'}
-              aria-pressed={l === locale}
-              onClick={() => setLocale(l)}
-            >
-              {t(`settings.language.${l}`)}
-            </Button>
-          ))}
-        </div>
-      </Card>
+      <section id="two-lanterns" aria-label={t('landing.two.title')} data-testid="two-lanterns">
+        <TwoLanternsSection />
+      </section>
     </Page>
   );
 }
@@ -85,6 +71,11 @@ function Settings() {
 export function Screen({ route }: { route: Route }) {
   useLocale();
   if (route === 'landing') return <Landing />;
-  if (route === 'settings') return <Settings />;
+  if (route === 'kindle') return <KindleScreen />;
+  if (route === 'lantern') return <LanternScreen />;
+  if (route === 'pass') return <PassScreen />;
+  if (route === 'catch') return <CatchScreen />;
+  if (route === 'board') return <BoardScreen />;
+  if (route === 'settings') return <SettingsScreen />;
   return <Placeholder route={route} />;
 }

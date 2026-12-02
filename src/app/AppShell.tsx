@@ -8,7 +8,7 @@ import { Screen } from '../ui/screens';
 /** Routes shown in the bottom bar. About and Settings are reached from the footer links. */
 const NAV: readonly Route[] = ['landing', 'lantern', 'kindle', 'pass', 'catch', 'board'];
 
-export function AppShell(): ReactNode {
+export function AppShell({ syncSlot = null }: { syncSlot?: ReactNode } = {}): ReactNode {
   const route = useRoute();
   const locale = useLocale();
 
@@ -21,6 +21,7 @@ export function AppShell(): ReactNode {
     <div className="flex min-h-dvh flex-col">
       <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-28 pt-6" key={route}>
         <Screen route={route} />
+        {syncSlot}
         <footer className="mt-10 flex gap-6 text-sm">
           {(['about', 'settings'] as const).map((r) => (
             <a
