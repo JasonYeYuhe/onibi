@@ -10,6 +10,7 @@ import { Card } from '../Card';
 import { Flame } from '../Flame';
 import { Ghost } from '../Ghost';
 import { Scanner } from '../components/Scanner';
+import { focusHeading } from '../focus';
 import { haveTotalText, ratio } from '../passcatch/helpers';
 
 type Phase =
@@ -31,7 +32,7 @@ function ReceivedRow({ item }: { item: LanternItem }) {
       <div className="min-w-0">
         <p className="font-semibold">
           {def ? def.strings[locale].label : item.kind}
-          {item.drill && <span className="ml-2 font-mono text-sm text-ember">{t('catch.item.drill')}</span>}
+          {item.drill && <span className="ml-2 rounded border border-bone/60 px-2 py-0.5 font-mono text-xs">{t('catch.item.drill')}</span>}
         </p>
         <p className="break-words">{item.sealed || item.text === null ? t('catch.item.sealed') : item.text}</p>
         <p className="font-mono text-sm text-bone/70">{item.hops === 1 ? t('catch.item.hops.one') : t('catch.item.hops', { hops: item.hops })}</p>
@@ -80,7 +81,9 @@ export function CatchScreen() {
     const { added, known, rejected } = phase.received;
     return (
       <div className="flex flex-col gap-6">
-        {heading}
+        <h1 ref={focusHeading} className="text-2xl font-semibold">
+          {t('route.catch.title')}
+        </h1>
         <Ghost mood="happy" line={t('catch.done.ghost')} />
         <Card title={t('catch.done.title')}>
           <p className="mb-3 font-mono">
@@ -108,10 +111,11 @@ export function CatchScreen() {
   return (
     <div className="flex flex-col gap-6">
       {heading}
-      <Ghost mood={phase.notice ? 'worried' : 'calm'} line={phase.notice ? t(`catch.error.${phase.notice}`) : t('catch.intro')} />
+      <Ghost mood={phase.notice ? 'worried' : 'calm'} line={phase.notice ? t(`catch.error.${phase.notice}`) : t('catch.intro')} live />
       <div className="flex items-center gap-4">
         <Flame progress={progress} size={72} decorative />
-        <p className="font-mono text-lg tabular-nums" role="status" aria-label={t('catch.flame')}>
+        <p className="font-mono text-lg tabular-nums" role="status">
+          <span className="sr-only">{t('catch.flame')}: </span>
           {phase.total > 0 ? haveTotalText(phase.have, phase.total) : t('catch.waiting')}
         </p>
       </div>

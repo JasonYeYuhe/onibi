@@ -26,20 +26,27 @@ export function SettingsScreen() {
       <Ghost mood="calm" line={t('ghost.settings')} />
 
       <Card title={t('settings.language')}>
-        <div role="radiogroup" aria-label={t('settings.language')} className="flex gap-3">
+        <fieldset className="flex gap-3">
+          <legend className="sr-only">{t('settings.language')}</legend>
           {LOCALES.map((l) => (
-            <Button
+            <label
               key={l}
-              variant={settings.locale === l ? 'primary' : 'quiet'}
-              role="radio"
-              aria-checked={settings.locale === l}
               lang={l}
-              onClick={() => pickLocale(l)}
+              className={`flex min-h-12 min-w-12 cursor-pointer items-center gap-3 rounded-xl border px-4 font-semibold ${
+                settings.locale === l ? 'border-2 border-bone bg-white/10' : 'border-bone/40'
+              }`}
             >
-              {(settings.locale === l ? '✓ ' : '') + t(`settings.language.${l}`)}
-            </Button>
+              <input
+                type="radio"
+                name="locale"
+                className="size-5 accent-fire"
+                checked={settings.locale === l}
+                onChange={() => pickLocale(l)}
+              />
+              {t(`settings.language.${l}`)}
+            </label>
           ))}
-        </div>
+        </fieldset>
       </Card>
 
       <Card title={t('settings.drill.title')}>
@@ -99,8 +106,10 @@ export function SettingsScreen() {
         ) : (
           <div role="alertdialog" aria-label={t('settings.wipe.title')} className="flex flex-col gap-3">
             <p className="font-semibold">{t('settings.wipe.confirm')}</p>
+            <Button variant="quiet" autoFocus onClick={() => setConfirming(false)}>
+              {t('settings.wipe.cancel')}
+            </Button>
             <Button
-              className="!bg-ember"
               onClick={async () => {
                 await lantern.wipe();
                 setConfirming(false);
@@ -108,9 +117,6 @@ export function SettingsScreen() {
               }}
             >
               {t('settings.wipe.yes')}
-            </Button>
-            <Button variant="quiet" onClick={() => setConfirming(false)}>
-              {t('settings.wipe.cancel')}
             </Button>
           </div>
         )}

@@ -3,6 +3,7 @@
   "pass.empty.kindle": "Kindle a message",
   "pass.hold.one": "Hold your screen steady. The other phone does the rest.",
   "pass.hold.many": "Hold your screen steady and keep the other phone pointed at it. The flames come one after another.",
+  "pass.flash": "The code changes quickly. If the flicker bothers you, lower the speed in Settings.",
   "pass.brightness": "Turn the screen brightness up high so the other phone can read it.",
   "pass.frame": "frame {n} of {total}",
   "pass.progress": "Frame position",

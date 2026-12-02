@@ -43,3 +43,6 @@ export function counterLevel(used: number, limit: number): Level {
   if (used > limit) return 'over';
   return used >= limit * 0.9 ? 'warn' : 'ok';
 }
+
+/** Wraps untrusted text in Unicode bidi isolates so a name cannot reorder the text around it. */
+export const isolate = (s: string): string => `\u2068${s}\u2069`;

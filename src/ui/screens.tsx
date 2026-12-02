@@ -3,7 +3,6 @@ import { useLocale } from '../app/useLocale';
 import { hrefFor, type Route } from '../app/router';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Flame } from './Flame';
 import { Ghost, type GhostMood } from './Ghost';
 import { TwoLanternsSection } from './lanterns/TwoLanterns';
 import { LoopFlow } from './lanterns/LoopFlow';
@@ -36,24 +35,13 @@ function Page({ route, children }: { route: Route; children?: React.ReactNode })
   );
 }
 
-function Placeholder({ route }: { route: Route }) {
-  return (
-    <Page route={route}>
-      <Card>
-        <div className="flex items-center gap-4">
-          <Flame progress={0.5} size={56} decorative />
-          <p>{t('placeholder.soon')}</p>
-        </div>
-      </Card>
-    </Page>
-  );
-}
-
 function scrollToLanterns() {
   const el = document.getElementById('two-lanterns');
   if (!el) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  // Keyboard and screen-reader focus follows the scroll.
+  document.getElementById('two-lanterns-h')?.focus({ preventScroll: true });
 }
 
 function Landing() {
@@ -94,6 +82,5 @@ export function Screen({ route }: { route: Route }) {
   if (route === 'catch') return <CatchScreen />;
   if (route === 'board') return <BoardScreen />;
   if (route === 'settings') return <SettingsScreen />;
-  if (route === 'about') return <AboutScreen />;
-  return <Placeholder route={route} />;
+  return <AboutScreen />;
 }

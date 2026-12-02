@@ -1,8 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { hrefFor, useRoute, type Route } from './router';
 import { useLocale } from './useLocale';
 import { NavIcon } from '../ui/NavIcon';
+import { focusHeading } from '../ui/focus';
 import { Screen } from '../ui/screens';
 
 /** Routes shown in the bottom bar. About and Settings are reached from the footer links. */
@@ -17,6 +18,17 @@ export function AppShell({ syncSlot = null }: { syncSlot?: ReactNode } = {}): Re
     document.title = `${t(`route.${route}.title`)} · Onibi`;
   }, [route, locale]);
 
+  // A route change swaps the whole screen: move focus to the new heading so keyboard and screen-reader users
+  // start at the top of it. Not on first load.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    focusHeading(document.querySelector<HTMLElement>('#main h1'));
+  }, [route]);
+
   return (
     <div className="flex min-h-dvh flex-col">
       <main id="main" className="mx-auto w-full max-w-xl flex-1 px-4 pb-28 pt-6" key={route}>
@@ -27,7 +39,7 @@ export function AppShell({ syncSlot = null }: { syncSlot?: ReactNode } = {}): Re
             <a
               key={r}
               href={hrefFor(r)}
-              className="inline-flex min-h-12 items-center underline underline-offset-4"
+              className="inline-flex min-h-12 min-w-12 items-center justify-center underline underline-offset-4"
               aria-current={route === r ? 'page' : undefined}
             >
               {t(`nav.${r}`)}

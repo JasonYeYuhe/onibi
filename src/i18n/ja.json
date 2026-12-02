@@ -21,8 +21,6 @@
   "ghost.landing": "こんにちは。暗がりで火を運んでいます。ひとつ試してみませんか。",
   "ghost.lantern": "これがいま運んでいる火です。大切にしてくださいね。",
   "ghost.kindle": "ひとことどうぞ。火は私が灯します。",
-  "ghost.pass": "スマホを動かさずに。もうひとつの提灯に見せてあげて。",
-  "ghost.catch": "相手のスマホにカメラを向けて。ゆっくりと。",
   "ghost.board": "名前を探しましょう。火が届いているかもしれません。",
   "ghost.about": "小さな火が、長い道を歩きます。それだけのことです。",
   "ghost.settings": "提灯を使いやすく整えましょう。",
@@ -32,7 +30,6 @@
   "ghost.mood.worried": "しんぱい",
   "ghost.mood.sleepy": "ねむい",
   "flame.label": "火、{percent}パーセント",
-  "placeholder.soon": "この画面はいま灯しています。もうすぐ使えます。",
   "landing.pitch": "鬼火は、QRコードを見せて読み取ることで、署名つきの伝言をスマホからスマホへ手渡します。電波のある場所に着いた人がいれば、伝言は公開の伝言板に届きます。",
   "landing.pitch.offline": "最初に開いたあとは、ネットなしで動きます。アカウントも、インストールも不要。必要なのはカメラだけです。",
   "landing.try.title": "30秒で試す",
@@ -44,8 +41,6 @@
   "settings.language": "言語",
   "settings.language.en": "English",
   "settings.language.ja": "日本語",
-  "counter.hops": "ホップ",
-  "counter.age": "経過",
   "landing.loop.title": "火の旅路",
   "landing.loop.kindle": "灯す",
   "landing.loop.kindle.desc": "短いメッセージを書きます。",
@@ -58,5 +53,5 @@
   "landing.why.title": "何のためのもの？",
   "landing.why.body": "大きな地震のあと、携帯電話がつながらない日が続くことがあります。2024年の能登半島地震では、携帯電話の基地局が最大839局、そのうち石川県で799局が停波したと報告されました（2024年1月3日時点）。それでも人は避難所のあいだを歩きます。Onibiは、出会う人みんなに「無事です」を託せるようにします。",
   "landing.why.source": "出典：総務省「令和6年版 情報通信白書」。",
-  "landing.about": "Onibiについて、できないこと"
+  "landing.about": "Onibiについて／できないこと"
 }

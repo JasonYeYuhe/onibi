@@ -18,6 +18,17 @@ permissions:
     - capability: shell
       match: ["rm -rf *", "sudo *"]
       effect: deny
+hooks:
+  preToolUse:
+    - matcher: shell
+      command: node scripts/pre-push-gate.mjs
+  postToolUse:
+    - matcher: write
+      command: "node scripts/hook-when.mjs 'src/i18n/' 'node scripts/check-i18n.mjs'"
+    - matcher: write
+      command: "node scripts/hook-when.mjs 'src/(core|kinds)/' 'npx vitest run src/core src/kinds --reporter=dot'"
+    - matcher: write
+      command: "node scripts/hook-when.mjs '\\.kiro/specs/kinds/[^/_][^/]*\\.md$' 'node scripts/scaffold-kind.mjs'"
 resources:
   - file://AGENTS.md
   - file://.kiro/steering/*.md

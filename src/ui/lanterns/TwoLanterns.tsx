@@ -14,6 +14,7 @@ import { drawToCanvas } from '../../transports/qr/render';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { Flame } from '../Flame';
+import { SealedUnlock } from '../components/FlameCard';
 import { Ghost, type GhostMood } from '../Ghost';
 import { createBrowserIO, sharedDecoder } from './browserIO';
 import { runExchange } from './exchange';
@@ -88,12 +89,15 @@ function KindIcon({ path }: { path: string }) {
 
 function ItemRow({ item, locale, fresh }: { item: LanternItem; locale: Locale; fresh: boolean }) {
   const kind = kindById(item.kind);
+  const [opened, setOpened] = useState<string | null>(null);
+  const text = item.sealed ? opened : item.text;
   return (
     <li className="flex gap-2 rounded-xl border border-white/10 p-2">
       {kind && <KindIcon path={kind.icon} />}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{kind ? kind.strings[locale].label : item.kind}</p>
-        <p className="break-words text-sm">{item.sealed || item.text === null ? t('lanterns.list.sealed') : item.text}</p>
+        <p className="break-words text-sm">{text ?? t('lanterns.list.sealed')}</p>
+        {text === null && <SealedUnlock id={item.id} onOpened={setOpened} />}
         <p className="mt-1 flex flex-wrap gap-x-2 font-mono text-xs text-bone/70">
           {fresh && <span className="text-fire">{t('lanterns.list.new')}</span>}
           {item.drill && <span>{t('lanterns.mode.drill')}</span>}
@@ -125,7 +129,7 @@ function KindleForm({ locale }: { locale: Locale }) {
     } else setMsg({ ok: false, text: t(`lanterns.error.${r.reason}`) });
   }
 
-  const field = 'min-h-12 w-full rounded-xl border border-bone/40 bg-night px-3 text-base text-bone';
+  const field = 'min-h-12 w-full rounded-xl border border-bone/40 bg-night px-3 text-base text-bone placeholder:text-bone/60';
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       <label htmlFor={`${id}-k`} className="text-sm">{t('lanterns.form.kind')}</label>
@@ -140,6 +144,7 @@ function KindleForm({ locale }: { locale: Locale }) {
       <label htmlFor={`${id}-p`} className="text-sm">{t('lanterns.form.passphrase')}</label>
       <input
         id={`${id}-p`}
+        type="password"
         className={field}
         value={pass}
         onChange={(e) => setPass(e.target.value)}
@@ -221,7 +226,7 @@ function Phone({
           </div>
         )}
         {failed && (
-          <p role="status" className="rounded-xl border border-ember/60 p-2 text-sm">
+          <p role="status" className="rounded-xl border border-bone/60 p-2 text-sm">
             {failed.reason === 'nothing' ? t('lanterns.pass.nothing') : t('lanterns.pass.failed')}
           </p>
         )}
@@ -289,7 +294,7 @@ function SignalToggle({
         <span>{t(`lanterns.gateway.toggle.${side}`)}</span>
         <span className="font-mono text-xs text-bone/70">{on ? t('lanterns.gateway.on') : t('lanterns.gateway.off')}</span>
       </label>
-      {err && <p role="status" className="text-sm text-ember">{t('lanterns.gateway.error')}</p>}
+      {err && <p role="status" className="text-sm">{t('lanterns.gateway.error')}</p>}
     </div>
   );
 }
@@ -314,10 +319,10 @@ function GatewayStrip({ lanterns, gateway }: { lanterns: Record<Side, Lantern>; 
         <p className="text-sm text-bone/70">{gateway ? t('lanterns.gateway.noteReal') : t('lanterns.gateway.note')}</p>
         <SignalToggle side="a" lantern={lanterns.a} gateway={gateway} onDelivered={onDelivered} />
         <SignalToggle side="b" lantern={lanterns.b} gateway={gateway} onDelivered={onDelivered} />
-        <h4 className="flex items-center gap-2 text-sm font-semibold">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
           {t('lanterns.board.title')}
-          {!gateway && <span className="rounded-md border border-ember/60 px-2 font-mono text-xs">{t('lanterns.board.simulated')}</span>}
-        </h4>
+          {!gateway && <span className="rounded-md border border-bone/60 px-2 font-mono text-xs">{t('lanterns.board.simulated')}</span>}
+        </h3>
         {board.length === 0 ? (
           <p className="text-sm text-bone/70">{t('lanterns.board.empty')}</p>
         ) : (
@@ -415,7 +420,7 @@ export function TwoLanternsSection({ gateway }: { gateway?: GatewayPort }) {
         .onibi-sweep { animation: onibi-sweep 1.2s linear infinite alternate; }
         @media (prefers-reduced-motion: reduce) { .onibi-sweep { animation: none; display: none; } }
       `}</style>
-      <h2 id="two-lanterns-h" className="text-2xl font-semibold">{t('lanterns.title')}</h2>
+      <h2 id="two-lanterns-h" tabIndex={-1} className="text-2xl font-semibold">{t('lanterns.title')}</h2>
       <p>{t('lanterns.intro')}</p>
       <ol className="flex flex-col gap-1 font-mono text-sm">
         <li>{t('lanterns.step1')}</li>

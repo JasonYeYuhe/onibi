@@ -28,6 +28,19 @@ describe('catalogs', () => {
   });
 });
 
+describe('merged catalogues (root and ns/)', () => {
+  it('have no empty values and the same placeholders in both locales', async () => {
+    const { catalogs } = await import('./index');
+    const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    for (const [k, v] of Object.entries(catalogs.en)) {
+      const ja = catalogs.ja[k] ?? '';
+      expect(v.length, k).toBeGreaterThan(0);
+      expect(ja.length, k).toBeGreaterThan(0);
+      expect(ph(ja), k).toEqual(ph(v));
+    }
+  });
+});
+
 describe('namespace catalogues', () => {
   it('pair up and have identical keys, with no key defined twice', async () => {
     const { namespaceFiles, catalogs } = await import('./index');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
 import { hrefFor } from '../../app/router';
@@ -19,6 +19,15 @@ export function PassScreen() {
   const { fps } = useLanternSettings();
   const locale = useLocale();
   const [showing, setShowing] = useState(true);
+  // Stop and Start swap places; move focus to whichever appears, but not on first render.
+  const swapped = useRef(false);
+  const focusSwapped = (el: HTMLElement | null) => {
+    if (el && swapped.current) el.focus();
+  };
+  const toggle = (on: boolean) => {
+    swapped.current = true;
+    setShowing(on);
+  };
 
   // Rebuilt when the items change, so a new message is picked up.
   const plan = useMemo(() => lantern.preparePass(), [lantern, items]);
@@ -82,14 +91,15 @@ export function PassScreen() {
         <>
           {one ? <QrView text={frames[0] as string} label={t('pass.qr.label.one')} /> : <QrLoop frames={frames} fps={fps} />}
           {!one && <p className="text-center">{t('pass.brightness')}</p>}
-          <Button variant="quiet" onClick={() => setShowing(false)}>
+          {!one && fps > 4 && <p className="text-center text-sm text-bone/80">{t('pass.flash')}</p>}
+          <Button variant="quiet" ref={focusSwapped} onClick={() => toggle(false)}>
             {t('pass.stop')}
           </Button>
         </>
       ) : (
         <>
           <p role="status">{t('pass.stopped')}</p>
-          <Button onClick={() => setShowing(true)}>{t('pass.start')}</Button>
+          <Button ref={focusSwapped} onClick={() => toggle(true)}>{t('pass.start')}</Button>
         </>
       )}
     </div>

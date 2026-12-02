@@ -11,11 +11,12 @@ import { kindLookup } from '../../kinds/lookup';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { Ghost, type GhostMood } from '../Ghost';
+import { isolate } from '../format';
 import { ageKey, ageOf, loadNotices, lookupFamily, type FamilyItem, type FamilyResult, type Notice, type NoticesResult } from '../board/model';
 
 type ReplyState = 'idle' | 'sending' | 'sent' | 'kept' | 'rejected' | 'empty' | 'tooLong' | 'failed';
 
-const inputClass = 'min-h-12 w-full rounded-xl border border-bone/40 bg-night px-4 py-3 text-base text-bone';
+const inputClass = 'min-h-12 w-full rounded-xl border border-bone/40 bg-night px-4 py-3 text-base text-bone placeholder:text-bone/60';
 
 function kindLabel(kind: string, locale: 'en' | 'ja'): string {
   return kindById(kind)?.strings[locale].label ?? kind;
@@ -25,8 +26,8 @@ function Who({ name, place, createdAt, now }: { name: string | null; place: stri
   const age = ageKey(ageOf(now, createdAt));
   return (
     <p className="font-mono text-sm text-bone/80">
-      {t('board.from', { name: name ?? t('board.anon') })}
-      {place ? ` · ${t('board.place.at', { place })}` : ''} · {t(age.key, age.vars)}
+      {t('board.from', { name: name ? isolate(name) : t('board.anon') })}
+      {place ? ` · ${t('board.place.at', { place: isolate(place) })}` : ''} · {t(age.key, age.vars)}
     </p>
   );
 }
@@ -36,7 +37,7 @@ function NoticeRow({ n, locale, now }: { n: Notice; locale: 'en' | 'ja'; now: nu
     <li className="rounded-xl border border-white/10 bg-white/5 p-3">
       <p className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
         <span>{kindLabel(n.kind, locale)}</span>
-        {n.drill && <span className="rounded border border-fire px-2 py-0.5 font-mono text-xs text-fire">{t('board.drill')}</span>}
+        {n.drill && <span className="rounded border border-bone/60 px-2 py-0.5 font-mono text-xs">{t('board.drill')}</span>}
       </p>
       <p className="whitespace-pre-wrap break-words">{n.text}</p>
       <Who name={n.name} place={n.place} createdAt={n.createdAt} now={now} />

@@ -13,7 +13,7 @@ export async function openLanterns(page: Page): Promise<void> {
 
 export async function kindle(p: Locator, text: string, passphrase?: string): Promise<void> {
   await p.getByLabel('Message').fill(text);
-  if (passphrase) await p.getByLabel(/passphrase/i).fill(passphrase);
+  if (passphrase) await p.getByLabel(/passphrase \(optional\)/i).fill(passphrase);
   await p.getByRole('button', { name: 'Kindle', exact: true }).click();
   await expect(p.getByText('Flame kindled.')).toBeVisible();
 }
