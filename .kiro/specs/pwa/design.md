@@ -39,3 +39,12 @@ ECC M, random base45-alphabet text, 4-module quiet zone. Noisy trials: render at
 | blur + additive uniform noise ±100 on every pixel | 0/50 | 1-5/50 | 2-3/50 | 400, 600, 860 chars |
 
 Reading: 2 px per module fails as soon as blur is added. 3 px survives blur and moderate noise at every size. Salt-and-pepper noise on 10% of pixels defeats ZXing's binarizer at every scale; it is harsher than phone sensor noise, which is closer to the additive model. Decision: render at the largest integer scale that fits the screen, never below 3 px per module on the sender's screen (an 860-char frame is 93 modules plus quiet zone = 101 modules, 303+ device pixels; a 390 px wide phone at DPR 3 allows 11 px per module). The receiver should decode from a camera frame of 1280x720 or better. Real phone behaviour is confirmed at milestone M2.
+
+## Changes during build
+- **`vite-plugin-pwa` uses `registerType: 'prompt'`.** The design said nothing; auto-update could reload mid-transfer. An update banner offers the new version instead (`src/app/UpdateBanner.tsx`, `vite.config.ts`).
+- **The decoder is lazy.** `decoder.ts` imports `zxing-wasm/reader` dynamically, so the glue is a separate 37 KB chunk and the 946 KB `.wasm` is fetched only when Catch or a Two Lanterns pass first needs a decoder. Both are in the Workbox precache, so offline use is unchanged (`src/transports/qr/decoder.ts`, `docs/perf.md`).
+- **Frame size is a setting** (320, 480 or 627 bytes) instead of the fixed 640-byte default; scan and code details panels, torch and zoom controls were added (`src/ui/screens/SettingsScreen.tsx`, `src/ui/passcatch/`).
+- **State is the Lantern engine.** `src/app/engine.ts` holds protocol state and is exposed through React context (`src/app/LanternContext.tsx`); `src/app/AppState.tsx` is a small leftover context. The engine persists the whole state under one IndexedDB key (`src/storage/idb.ts`), saving once per mutation and once per completed bundle, never per frame.
+- **Screens are in `src/ui/screens/`** and `src/ui/lanterns/` (Two Lanterns), not the component list above; `Counter` and `Ghost` live in `src/ui/`.
+- **No install prompt.** Task 11 stays open: there is no `beforeinstallprompt` handler.
+- **Network and clock.** Two Lanterns passes the same engine and decoder as Catch, but the board there is labelled "simulated" unless the real gateway is reached.

@@ -52,3 +52,14 @@ All decoders return typed results. Hostile input: length caps before allocation;
 - Single message needs no protocol change: a bundle of one message. Keeps one code path.
 - Hop count sits in the bundle, not the message, so relaying never invalidates a signature.
 - `have-digest` (P2 item 15) is out of scope; the wrapper format reserves the version byte for it.
+
+## Changes during build
+Where the implementation deliberately differs from the design above.
+- **`decodeBundle` verifies and drops.** It verifies every entry itself (one Ed25519 check per message) and drops failures, returning the count as `rejected`, instead of failing the whole bundle. It takes the receiver's clock and an entry cap (`src/core/bundle.ts`, `decodeBundle(bytes, kinds, now?, verifyLimit)`).
+- **Far-future rule.** The design had no clock check. The protocol audit (`docs/audits/protocol-audit.md`) showed a far-future `createdAt` could outlive everything and evict real messages. Now `createdAt > now + MAX_SKEW_SECONDS` (3,600 s) fails with `future` (`src/core/message.ts`), `selectBundle` skips such messages, and the gateway applies the same rule. Tested in `src/core/harden.test.ts`.
+- **Strict signatures and fixed key cost.** Ed25519 verification is strict, and the family key derivation uses 200,000 PBKDF2 iterations with no caller override (`src/core/seal.ts`).
+- **Public kinds are those that cannot be sealed.** The design listed `notice` as the public kind. A kind is public exactly when `allowSealed` is false (`src/kinds/contract.ts`, `isPublicKind` in `api/_lib/store.ts`).
+- **Kinds come from a kit, not a hand-edited union.** `Kind` is no longer the literal `'safe' | 'need' | 'notice'`. Each kind is a spec under `.kiro/specs/kinds/`, scaffolded by `scripts/scaffold-kind.mjs` into `src/kinds/<id>.ts` and the generated `src/kinds/registry.ts`. Five kinds ship: safe, need, notice, reply, roadclosed.
+- **Frame size is a setting.** The design fixed the frame payload at 627 bytes. `splitFrames` takes a size, and the user chooses 320, 480 or 627 bytes (`src/app/engine.ts`, `src/app/engine.types.ts`, `src/core/framing.sizes.pbt.test.ts`).
+- **Hooks live in agent JSON for the CLI.** `.kiro/hooks/*.json` files do not fire under kiro-cli 3.8.1; the CLI reads hooks from `.kiro/agents/*.json` (`.kiro/agents/onibi-builder.json`, `scripts/hook-when.mjs`). The IDE-format files are kept. See `docs/kiro-evidence.md`.
+- **P11 is parameterised by frame size.** `src/core/framing.sizes.pbt.test.ts` checks that a frame never exceeds the chosen size and that bytes that fit make one frame; a maximum message fits one frame at 627 bytes, and smaller settings may split it across frames.

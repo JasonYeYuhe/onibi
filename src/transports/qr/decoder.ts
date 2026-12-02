@@ -1,5 +1,3 @@
-import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
-
 export const ZXING_WASM_URL = '/zxing/zxing_reader.wasm';
 
 export interface QrDecoder {
@@ -50,6 +48,8 @@ export async function createDecoder(opts: DecoderOptions = {}): Promise<QrDecode
       // fall through to WASM
     }
   }
+  // Loaded on demand so the ZXing glue stays out of the first-paint bundle; the .wasm is still precached by the service worker.
+  const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
   await prepareZXingModule({
     overrides: opts.wasmBinary
       ? { wasmBinary: opts.wasmBinary as ArrayBuffer }
