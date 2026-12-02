@@ -18,5 +18,17 @@
   "catch.item.hops.one": "1 hop",
   "catch.item.drill": "DRILL",
   "catch.see": "See my lantern",
-  "catch.again": "Catch again"
+  "catch.again": "Catch again",
+  "catch.details.title": "Scan details",
+  "catch.details.decoder": "Reader",
+  "catch.details.decoder.none": "not started",
+  "catch.details.decoder.native": "built-in (BarcodeDetector)",
+  "catch.details.decoder.zxing": "WASM (ZXing)",
+  "catch.details.attempts": "Read attempts per second",
+  "catch.details.last": "Last successful read",
+  "catch.details.never": "none yet",
+  "catch.details.ago": "{s} s ago",
+  "catch.details.seen": "Frames seen",
+  "catch.details.unique": "New frames",
+  "catch.details.ignored": "Ignored frames"
 }

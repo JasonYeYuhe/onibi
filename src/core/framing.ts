@@ -9,6 +9,11 @@ const CRC = 4;
 export const FRAME_PAYLOAD_MAX = LIMITS.frameBytes - HEADER - CRC;
 /** Cap on frames per bundle (bundleBytes / payload, rounded up with headroom for the wrapper byte). */
 export const MAX_FRAMES = 256;
+/** Frame sizes a sender may choose (total bytes per frame, header and CRC included). */
+export const FRAME_SIZES = [320, 480, 627] as const;
+const FRAME_OVERHEAD = HEADER + CRC;
+/** Non-last frames must carry exactly one of these payload sizes: a short one is foreign or forged. */
+const FULL_PAYLOADS: readonly number[] = [...FRAME_SIZES.map((n) => n - FRAME_OVERHEAD), FRAME_PAYLOAD_MAX];
 
 export type FrameError = 'size' | 'version' | 'crc' | 'index' | 'text';
 export interface Frame {
@@ -20,13 +25,20 @@ export interface Frame {
 export type FrameResult = { ok: true; frame: Frame } | { ok: false; error: FrameError };
 
 /** Throws RangeError on caller misuse (bad bundle id length, or input needing more than MAX_FRAMES frames). */
-export function splitFrames(bundleBytes: Uint8Array, bundleId4: Uint8Array): Uint8Array[] {
+export function splitFrames(
+  bundleBytes: Uint8Array,
+  bundleId4: Uint8Array,
+  maxFrameBytes: number = LIMITS.frameBytes,
+): Uint8Array[] {
   if (bundleId4.length !== 4) throw new RangeError('bundleId must be 4 bytes');
-  const total = Math.max(1, Math.ceil(bundleBytes.length / FRAME_PAYLOAD_MAX));
+  const per = maxFrameBytes - FRAME_OVERHEAD;
+  if (!Number.isInteger(maxFrameBytes) || per < 1 || maxFrameBytes > LIMITS.frameBytes) throw new RangeError('bad frame size');
+  if (maxFrameBytes !== LIMITS.frameBytes && !FRAME_SIZES.includes(maxFrameBytes as never)) throw new RangeError('bad frame size');
+  const total = Math.max(1, Math.ceil(bundleBytes.length / per));
   if (total > MAX_FRAMES) throw new RangeError('bundle too large');
   const frames: Uint8Array[] = [];
   for (let i = 0; i < total; i++) {
-    frames.push(encodeFrame({ bundleId: bundleId4, index: i, total, payload: bundleBytes.subarray(i * FRAME_PAYLOAD_MAX, (i + 1) * FRAME_PAYLOAD_MAX) }));
+    frames.push(encodeFrame({ bundleId: bundleId4, index: i, total, payload: bundleBytes.subarray(i * per, (i + 1) * per) }));
   }
   return frames;
 }
@@ -44,8 +56,8 @@ export function parseFrame(bytes: Uint8Array): FrameResult {
   const index = v.getUint16(5);
   const total = v.getUint16(7);
   if (total < 1 || total > MAX_FRAMES || index >= total) return { ok: false, error: 'index' };
-  // Every frame but the last is full; splitFrames never makes a short one, so a short one is foreign or forged.
-  if (index < total - 1 && end - HEADER !== FRAME_PAYLOAD_MAX) return { ok: false, error: 'size' };
+  // Every frame but the last is full at one of the sender's chosen sizes; a short one is foreign or forged.
+  if (index < total - 1 && !FULL_PAYLOADS.includes(end - HEADER)) return { ok: false, error: 'size' };
   return {
     ok: true,
     frame: { bundleId: bytes.slice(1, 5), index, total, payload: bytes.slice(HEADER, end) },

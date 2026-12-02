@@ -32,6 +32,8 @@ export interface LanternSettings {
   drill: boolean;
   /** Frames per second for animated Pass. */
   fps: number;
+  /** Total bytes per QR frame: 320 (large code), 480 (medium) or 627 (small code, fewest frames). */
+  frameBytes: 320 | 480 | 627;
   /** Name and place remembered between messages. */
   name: string;
   place: string;

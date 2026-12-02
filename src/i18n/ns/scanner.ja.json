@@ -8,5 +8,7 @@
   "scanner.error.no-camera": "使えるカメラが見つかりません。カメラを使っているほかのアプリを閉じて、もう一度試してください。",
   "scanner.error.insecure-context": "カメラは安全な (https) ページでのみ使えます。https のアドレスからアプリを開き直してください。",
   "scanner.error.unknown": "カメラは暗いままでした。「カメラを開始」をもう一度押してください。",
-  "scanner.decoder.error": "コード読み取りを読み込めませんでした。オンラインで一度ページを再読み込みしてから試してください。"
+  "scanner.decoder.error": "コード読み取りを読み込めませんでした。オンラインで一度ページを再読み込みしてから試してください。",
+  "scanner.torch": "ライト",
+  "scanner.zoom": "ズーム {n}倍"
 }

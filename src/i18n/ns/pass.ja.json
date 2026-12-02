@@ -13,5 +13,13 @@
   "pass.stopped": "止めました。準備ができたらまた始めてください。",
   "pass.start": "もう一度コードを表示",
   "pass.qr.label": "QRコード、{frame}",
-  "pass.qr.label.one": "QRコード"
+  "pass.qr.label.one": "QRコード",
+  "pass.details.title": "コードの詳細",
+  "pass.details.frames": "枚数",
+  "pass.details.bytes": "1枚のバイト数（上限）",
+  "pass.details.fps": "毎秒の枚数",
+  "pass.details.version": "QRバージョン",
+  "pass.details.modules": "モジュール数",
+  "pass.details.scale": "モジュールの大きさ CSS px（コード一辺）",
+  "pass.details.dpr": "端末のピクセル比"
 }

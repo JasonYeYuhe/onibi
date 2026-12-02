@@ -106,7 +106,7 @@ offset  size  field
 9+n     4     CRC-32 (IEEE, reflected 0xEDB88320) over bytes 0 to 8+n
 ```
 
-- All frames except the last carry exactly 627 payload bytes; `parseFrame` rejects a shorter non-last frame with `size`. A bundle needs at most 256 frames.
+- All frames except the last are full. The sender picks the frame size: 320, 480 or 627 bytes in total (payload 307, 467 or 614), or 640 (payload 627, the maximum, default of `splitFrames`). `parseFrame` rejects a non-last frame with any other payload length with `size`; the frame size is not signalled, receivers accept all of them. A bundle needs at most 256 frames (the Pass budget of about 5000 bytes needs 17 frames at 320).
 - The reassembler locks onto the first frame's bundle id and total. Frames with another id or total are `foreign`; a repeat of an index is `duplicate`; a frame failing parse, version, CRC or index checks is `rejected`.
 - The bundle id is only a session label. It is not a secret and carries no authentication; integrity of the content comes from the message signatures.
 
