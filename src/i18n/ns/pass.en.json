@@ -1,0 +1,16 @@
+{
+  "pass.empty": "I have nothing to carry yet. Kindle a message first, or catch one from another phone.",
+  "pass.empty.kindle": "Kindle a message",
+  "pass.hold.one": "Hold your screen steady. The other phone does the rest.",
+  "pass.hold.many": "Hold your screen steady and keep the other phone pointed at it. The flames come one after another.",
+  "pass.brightness": "Turn the screen brightness up high so the other phone can read it.",
+  "pass.frame": "frame {n} of {total}",
+  "pass.progress": "Frame position",
+  "pass.carrying": "Passing {count} messages",
+  "pass.carrying.one": "Passing 1 message",
+  "pass.stop": "Stop",
+  "pass.stopped": "Stopped. Start again whenever you are ready.",
+  "pass.start": "Show the code again",
+  "pass.qr.label": "QR code, {frame}",
+  "pass.qr.label.one": "QR code"
+}
