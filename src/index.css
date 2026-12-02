@@ -1,4 +1,56 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Noto Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/noto-sans-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/noto-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+}
+
+@theme {
+  --color-night: #0b0f14;
+  --color-bone: #e8e4d8;
+  --color-fire: #7fe0c8;
+  --color-ember: #ff8a3d;
+  --font-sans: "Noto Sans", system-ui, "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
 :root { color-scheme: dark; }
-body { background: #0b0f14; color: #e8e4d8; font-family: system-ui, sans-serif; margin: 0; }
+body { background: var(--color-night); color: var(--color-bone); font-family: var(--font-sans); margin: 0; line-height: 1.6; }
+:focus-visible { outline: 3px solid var(--color-fire); outline-offset: 2px; }
+
+@keyframes onibi-flicker {
+  0%, 100% { transform: scale(1) translateY(0); opacity: 1; }
+  25% { transform: scale(1.04, 0.97) translateY(-1px); opacity: 0.92; }
+  50% { transform: scale(0.97, 1.05) translateY(-2px); opacity: 1; }
+  75% { transform: scale(1.02, 0.99) translateY(-1px); opacity: 0.9; }
+}
+@keyframes onibi-drift {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-5px) rotate(1deg); }
+}
+.onibi-flicker { animation: onibi-flicker 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.onibi-drift { animation: onibi-drift 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .onibi-flicker, .onibi-drift { animation: none; }
+}

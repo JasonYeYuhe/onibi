@@ -1,12 +1,16 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import { initLocale } from './i18n';
+import { AppShell } from './app/AppShell';
+import { AppStateProvider } from './app/AppState';
+
+initLocale();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <main className="p-6">
-      <h1 className="text-2xl">Onibi 鬼火</h1>
-      <p>When the network dies, the messages walk.</p>
-    </main>
+    <AppStateProvider>
+      <AppShell />
+    </AppStateProvider>
   </StrictMode>,
 );
