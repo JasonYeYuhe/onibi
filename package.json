@@ -8,7 +8,9 @@
   },
   "scripts": {
     "test": "vitest run",
+    "predev": "node scripts/copy-zxing.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-zxing.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -24,6 +26,7 @@
   "dependencies": {
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
+    "@vercel/blob": "^2.9.0",
     "cbor-x": "^1.6.9",
     "fflate": "^0.8.3",
     "react": "^19.3.1",
