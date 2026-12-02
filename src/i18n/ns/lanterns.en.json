@@ -1,7 +1,7 @@
 {
   "lanterns.title": "Two Lanterns",
   "lanterns.intro": "Two phones in one tab. No network is used to pass a flame.",
-  "lanterns.step1": "1. Write a flame on the left.",
+  "lanterns.step1": "1. Write a flame on Phone A.",
   "lanterns.step2": "2. Press Pass.",
   "lanterns.step3": "3. Watch it walk.",
   "lanterns.ghost.idle": "Write a flame, press Pass, and watch it walk to the other phone.",
@@ -52,7 +52,6 @@
   "lanterns.pass.rejected.one": "{n} rejected: signature not valid.",
   "lanterns.pass.nothing": "Nothing to pass yet. Kindle a flame first.",
   "lanterns.pass.failed": "The flame flickered out. Hold the phones a little closer, then try again.",
-  "lanterns.pass.waiting": "Waiting for the other phone to show a flame.",
   "lanterns.gateway.title": "Gateway",
   "lanterns.gateway.note": "Simulated: nothing leaves this page.",
   "lanterns.gateway.noteReal": "Messages are sent to the gateway.",

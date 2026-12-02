@@ -1,7 +1,7 @@
 {
-  "lantern.empty.ghost": "静かですね。火をともしましょうか。",
+  "lantern.empty.ghost": "静かですね。火を灯しましょうか。",
   "lantern.empty": "提灯はまだ空です。",
-  "lantern.empty.action": "火をともす",
+  "lantern.empty.action": "火を灯す",
   "lantern.section.real": "メッセージ",
   "lantern.section.drill": "訓練（練習）",
   "lantern.drill.badge": "訓練",
@@ -28,6 +28,6 @@
   "lantern.field.status": "状態",
   "lantern.sig.valid": "署名は正しい",
   "lantern.sig.invalid": "署名が正しくない",
-  "lantern.carried": "運搬中（未配達）",
+  "lantern.carried": "運んでいます（まだ届いていません）",
   "lantern.delivered": "伝言板に届きました"
 }

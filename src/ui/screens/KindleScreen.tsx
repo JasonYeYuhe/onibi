@@ -10,6 +10,7 @@ import { Button, ButtonLink } from '../Button';
 import { Ghost } from '../Ghost';
 import { FlameCard, KindIcon } from '../components/FlameCard';
 import { byteCount, charCount, counterLevel } from '../format';
+import { focusHeading } from '../focus';
 
 type Failure = Extract<KindleResult, { ok: false }>['reason'];
 
@@ -18,7 +19,16 @@ function Meter({ id, label, used, limit }: { id: string; label: string; used: nu
   return (
     <span id={id} className="font-mono text-sm tabular-nums">
       {label} {used}/{limit}
-      {level !== 'ok' && <strong> {level === 'over' ? `✗ ${t('kindle.over')}` : `! ${t('kindle.near')}`}</strong>}
+      {/* The level text sits in a polite live region so a change to "near" or "over" is announced. */}
+      <strong aria-live="polite">
+        {level !== 'ok' && (
+          <>
+            {' '}
+            <span aria-hidden="true">{level === 'over' ? '✗ ' : '! '}</span>
+            {level === 'over' ? t('kindle.over') : t('kindle.near')}
+          </>
+        )}
+      </strong>
     </span>
   );
 }
@@ -37,6 +47,7 @@ export function KindleScreen() {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<Failure | null>(null);
   const [lit, setLit] = useState<LanternItem | null>(null);
+  const [returned, setReturned] = useState(false);
 
   const def = kindById(kind);
   const bytes = byteCount(body);
@@ -72,7 +83,9 @@ export function KindleScreen() {
   if (lit) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">{t('kindle.lit.title')}</h1>
+        <h1 ref={focusHeading} className="text-2xl font-semibold">
+          {t('kindle.lit.title')}
+        </h1>
         <Ghost mood="happy" line={t('kindle.lit.ghost')} />
         {settings.drill && <p className="font-mono">{t('lantern.drill.badge')}</p>}
         <FlameCard item={lit} now={Math.floor(Date.now() / 1000)} />
@@ -80,7 +93,13 @@ export function KindleScreen() {
         <ButtonLink href={hrefFor('lantern')} variant="quiet">
           {t('kindle.lit.see')}
         </ButtonLink>
-        <Button variant="quiet" onClick={() => setLit(null)}>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            setReturned(true);
+            setLit(null);
+          }}
+        >
           {t('kindle.lit.another')}
         </Button>
       </div>
@@ -89,7 +108,9 @@ export function KindleScreen() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t('route.kindle.title')}</h1>
+      <h1 ref={returned ? focusHeading : undefined} className="text-2xl font-semibold">
+        {t('route.kindle.title')}
+      </h1>
       <Ghost mood={fail ? 'worried' : 'calm'} line={fail ? t(`kindle.fail.${fail}`) : t('ghost.kindle')} />
       {settings.drill && (
         <p className="rounded border border-bone/60 px-3 py-2 font-mono">

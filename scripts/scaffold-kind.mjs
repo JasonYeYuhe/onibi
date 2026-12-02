@@ -3,13 +3,14 @@
 // Usage: node scripts/scaffold-kind.mjs <spec.md>   (or as a hook: reads the path from STDIN JSON)
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
-import { readHookInput } from './hook-input.mjs';
+import { candidatePaths, readHookInput } from './hook-input.mjs';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 let specPath = process.argv[2];
 if (!specPath) {
-  const { strings } = await readHookInput();
-  specPath = strings.find((s) => /\.kiro\/specs\/kinds\/[^/]+\.md$/.test(s) && !basename(s).startsWith('_'));
+  // kiro-cli puts the written file in `tool_input.path`; other surfaces fall back to any path-like string.
+  const { raw } = await readHookInput();
+  specPath = candidatePaths(raw).find((s) => /\.kiro\/specs\/kinds\/[^/]+\.md$/.test(s) && !basename(s).startsWith('_'));
 }
 if (!specPath) process.exit(0); // not a kind spec: nothing to do
 specPath = resolve(root, specPath);
@@ -24,6 +25,7 @@ const f = Object.fromEntries(m[1].split('\n').filter((l) => l.includes(':') && !
 const need = ['id', 'code', 'priority', 'maxLifetimeHours', 'allowSealed', 'icon', 'en.label', 'en.hint', 'ja.label', 'ja.hint'];
 const missing = need.filter((k) => !f[k]);
 if (missing.length) { console.error(`${specPath}: missing fields ${missing.join(', ')}`); process.exit(1); }
+if (f.id === 'yourkind') { console.error(`${specPath}: id is still the template placeholder "yourkind". Choose a real id, code and texts before saving.`); process.exit(1); }
 if (!/^[a-z][a-z0-9]*$/.test(f.id)) { console.error('id must be lowercase letters and digits'); process.exit(1); }
 const code = Number(f.code);
 if (!Number.isInteger(code) || code < 1 || code > 255) { console.error('code must be an integer 1..255'); process.exit(1); }

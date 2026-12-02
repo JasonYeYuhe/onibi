@@ -25,7 +25,7 @@
   "board.family.find": "さがす",
   "board.family.empty": "先に合言葉を入力してください。",
   "board.family.nothing": "見つかりません。合言葉を確かめるか、まだ届いていないのかもしれません。",
-  "board.family.found": "この端末で開いた数：{n}",
+  "board.family.found": "{n}件のメッセージを開きました",
   "board.reply.title": "返信",
   "board.reply.label": "返信の内容",
   "board.reply.send": "返信を送る",

@@ -2,9 +2,6 @@ import { expect, test } from '@playwright/test';
 import { kindle, openLanterns, passAtoB, phone } from './helpers';
 
 test('buttons and links have a name and a 44x44 hit area', async ({ page }) => {
-  // KNOWN BUG: the footer "About" link is 40x48 CSS px (AppShell.tsx footer link has no min-w). Remove this
-  // line once it is 44 wide; Playwright then flags the unexpected pass.
-  test.fail();
   await openLanterns(page);
   const report = await page.evaluate(() => {
     const nameOf = (el: Element): string => {

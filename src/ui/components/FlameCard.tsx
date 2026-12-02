@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { t, getLocale } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
 import { useLantern } from '../../app/LanternContext';
@@ -19,14 +19,10 @@ function phrase(p: { key: string; n: number }): string {
   return t(p.key, { n: p.n });
 }
 
-export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
-  useLocale();
+/** Passphrase form for a sealed flame. Calls `onOpened` with the plaintext when the passphrase fits. */
+export function SealedUnlock({ id, onOpened }: { id: string; onOpened: (text: string) => void }) {
   const lantern = useLantern();
-  const kind = kindById(item.kind);
-  const loc = getLocale();
-  const label = kind ? kind.strings[loc].label : item.kind;
-  const urgent = item.kind === 'need';
-  const [opened, setOpened] = useState<string | null>(null);
+  const inputId = useId();
   const [pass, setPass] = useState('');
   const [wrong, setWrong] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,14 +33,46 @@ export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
     setBusy(true);
     setWrong(false);
     try {
-      const text = await lantern.openSealed(item.id, pass);
+      const text = await lantern.openSealed(id, pass);
       if (text === null) setWrong(true);
-      else setOpened(text);
+      else onOpened(text);
     } finally {
       setBusy(false);
     }
   };
 
+  return (
+    <form onSubmit={unlock} className="flex flex-col gap-2">
+      <label className="text-sm text-bone/80" htmlFor={inputId}>
+        {t('lantern.unlock.label')}
+      </label>
+      <input
+        id={inputId}
+        type="password"
+        autoComplete="off"
+        value={pass}
+        onChange={(e) => setPass(e.target.value)}
+        className="min-h-12 rounded-xl border border-bone/40 bg-night px-3 text-base"
+      />
+      <Button type="submit" variant="quiet" disabled={busy || !pass}>
+        {t('lantern.unlock.button')}
+      </Button>
+      {wrong && (
+        <p role="alert" className="text-sm">
+          {t('lantern.unlock.wrong')}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
+  useLocale();
+  const kind = kindById(item.kind);
+  const loc = getLocale();
+  const label = kind ? kind.strings[loc].label : item.kind;
+  const urgent = item.kind === 'need';
+  const [opened, setOpened] = useState<string | null>(null);
   const text = item.sealed ? opened : item.text;
 
   return (
@@ -64,33 +92,17 @@ export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
       {text !== null ? (
         <p className="whitespace-pre-wrap break-words text-lg">{text}</p>
       ) : (
-        <form onSubmit={unlock} className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <p className="font-semibold">{t('lantern.sealed')}</p>
-          <label className="text-sm text-bone/80" htmlFor={`pw-${item.id}`}>
-            {t('lantern.unlock.label')}
-          </label>
-          <input
-            id={`pw-${item.id}`}
-            type="password"
-            autoComplete="off"
-            value={pass}
-            onChange={(e) => setPass(e.target.value)}
-            className="min-h-12 rounded-xl border border-bone/40 bg-night px-3 text-base"
-          />
-          <Button type="submit" variant="quiet" disabled={busy || !pass}>
-            {t('lantern.unlock.button')}
-          </Button>
-          {wrong && (
-            <p role="alert" className="text-sm">
-              {t('lantern.unlock.wrong')}
-            </p>
-          )}
-        </form>
+          <SealedUnlock id={item.id} onOpened={setOpened} />
+        </div>
       )}
 
       {(item.name || item.place) && (
         <p className="mt-2 text-sm text-bone/80">
-          {[item.name, item.place].filter(Boolean).join(' · ')}
+          {item.name && <bdi>{item.name}</bdi>}
+          {item.name && item.place && ' · '}
+          {item.place && <bdi>{item.place}</bdi>}
         </p>
       )}
 
@@ -102,10 +114,12 @@ export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
         <dt className="sr-only">{t('lantern.field.expiry')}</dt>
         <dd>{phrase(expiryPhrase(item.expiresAt, now))}</dd>
         <dt className="sr-only">{t('lantern.field.signature')}</dt>
-        <dd>{item.signatureValid ? `✓ ${t('lantern.sig.valid')}` : `✗ ${t('lantern.sig.invalid')}`}</dd>
+        <dd><span aria-hidden="true">{item.signatureValid ? '✓ ' : '✗ '}</span>
+          {item.signatureValid ? t('lantern.sig.valid') : t('lantern.sig.invalid')}</dd>
         <dt className="sr-only">{t('lantern.field.status')}</dt>
         <dd className="col-span-2 font-semibold">
-          {item.delivered ? `⇧ ${t('lantern.delivered')}` : `☰ ${t('lantern.carried')}`}
+          <span aria-hidden="true">{item.delivered ? '⇧ ' : '☰ '}</span>
+          {item.delivered ? t('lantern.delivered') : t('lantern.carried')}
         </dd>
       </dl>
     </article>

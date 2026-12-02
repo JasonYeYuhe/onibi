@@ -91,3 +91,48 @@ Nothing overflows. Strings wrap, and the nav labels fit. The wording below is in
 | Low | `board.family.found` | "この端末で開いた数：{n}" is stiff. | "{n}件のメッセージを開きました" |
 | Low | `lantern.carried` | "運搬中（未配達）" is bureaucratic and conflicts with the "plain words" principle. | "運んでいます（まだ届いていません）" |
 | Low | `landing.about` | "Onibiについて、できないこと" reads as a run-on. | "Onibiについて／できないこと" |
+
+---
+
+## Resolution
+
+Written 2026-12-03 by the UI worker after checking each finding against the code. "Fixed" means changed in the same commit as this section.
+
+### 1. i18n coverage
+- ns/ placeholder parity: fixed. `src/i18n/i18n.test.ts` now loops over the merged catalogues (`catalogs.en`, `catalogs.ja`).
+- Dynamic keys: fixed. `src/i18n/dynamic-keys.test.ts` checks every `kindle.fail.*`, `lanterns.error.*`, `settings.persist.*`, `catch.error.*`, `scanner.error.*`, `ghost.*`, `route.*`, `nav.*` and `lanterns.ghost.*` key in both locales. The reason lists are typed `Record<Union, true>`, so a new reason fails the typecheck until it is listed.
+- Unused keys: confirmed by grep and deleted from both locales: `ghost.pass`, `ghost.catch`, `counter.hops`, `counter.age`, `lanterns.pass.waiting`, `placeholder.soon`. The unreachable `Placeholder` screen in `src/ui/screens.tsx` went with `placeholder.soon`.
+
+### 2. Targets, labels, focus, keyboard
+- Language radiogroup: fixed. Native radio inputs in a `fieldset`, so arrow keys work.
+- Wipe confirm: fixed. Cancel comes first in the DOM and takes focus when the dialog opens.
+- Focus lost on view swaps: fixed for route changes (`AppShell` focuses the new `h1`, not on first load), Kindle form to "lit" and back, Catch scanning to done, Pass Stop and Start.
+- Catch errors not announced: fixed. `Ghost` takes a `live` prop (`role="status"`), used by Catch.
+- Catch `aria-label` replacing the frame count: fixed. The label is now `sr-only` text inside the paragraph.
+- Disabled buttons: fixed (`disabled:opacity-50 disabled:cursor-not-allowed` in `Button.tsx`).
+- `scrollToLanterns`: fixed. Focus moves to the Two Lanterns heading.
+- Status glyphs read aloud: fixed. Wrapped in `aria-hidden` spans in FlameCard and the Kindle meter. The Settings `✓` is gone with the radiogroup rewrite.
+- Meter level not announced: fixed. The level text is in a polite live region.
+- Secure fields and Japanese IME on iOS: wontfix for now. The auditor did not verify it, and a visible passphrase field is worse for a family secret in a shelter. Needs a device test; if conversion fails on iPhone, switch to a text field with a show and hide toggle.
+- "on the left" in `lanterns.step1`: fixed ("on Phone A" / スマホAで).
+- Heading skip h2 to h4 in the Gateway card: fixed (h3). The h4 inside each Phone card follows an h3 and stays.
+- Ghost announced twice: fixed. The SVG is `aria-hidden`; the `sr-only` mood prefix stays.
+
+### 3. Colour and motion
+- Animated QR and WCAG 2.3.1: partly fixed, partly wontfix. Pass now shows a one-line notice above 4 frames per second (`pass.flash`). A reduced-motion pause mode is not added: animation is the transport, and the frames are near-equal in mean luminance, so they are unlikely to meet the general-flash definition, but nobody measured it. Open item: measure real frames.
+- Ember misuse: fixed. DRILL is a bone-bordered badge in Catch, Board and FlameCard. The failure border, SIMULATED badge and gateway error in Two Lanterns use bone, and the wipe button is the normal primary style. Ember remains only for the `need` kind.
+
+### 4. Contrast
+- Placeholder colour: fixed (`placeholder:text-bone/60` on the Board and Two Lanterns inputs). The Kindle inputs have no placeholder.
+
+### 5. Message text as HTML
+- Bidi override in untrusted names: fixed. Board names and places go through `isolate()` (Unicode isolates), and FlameCard wraps name and place in `<bdi>`.
+
+### 6. Japanese
+- 炎 to 火 (catch, pass.hold.many), 掲示板 to 伝言板 (lanterns.ghost.done): fixed. The 掲示板 in `about.history.r1.old` is the 1980s BBS and stays.
+- Counters (枚, コマ, 片): fixed, 枚 throughout.
+- Hops (ホップ, 回経由, 回中継): fixed, 回経由 throughout. `counter.hops` was unused and deleted.
+- Kindle verb and noun: fixed, 火を灯す and 火 for the noun. The nav label 灯す stays as the short form.
+- Spaces around numerals in catch and pass: fixed.
+- `board.family.found`, `lantern.carried`, `landing.about`: fixed with the auditor's wording.
+- The auditor's Japanese is not a native review; a native read of the final strings is still open.

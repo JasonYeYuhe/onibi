@@ -1,10 +1,11 @@
 // PreToolUse hook: before a shell tool pushes to a remote, run the quality gate.
 // Exit 2 blocks the tool call and sends stderr back to the agent.
 import { execSync } from 'node:child_process';
-import { readHookInput } from './hook-input.mjs';
+import { isPublishCall, readHookInput } from './hook-input.mjs';
 
-const { strings } = await readHookInput();
-if (!strings.some((s) => /\bgit\s+push\b/.test(s))) process.exit(0);
+// Only a shell call (`tool_name` "shell", command in `tool_input.command`) can trigger the gate.
+const { raw } = await readHookInput();
+if (!isPublishCall(raw)) process.exit(0);
 
 for (const cmd of ['npm run typecheck', 'npm run lint', 'npm test']) {
   try {

@@ -20,8 +20,23 @@ test('a sealed message stays sealed on Phone B', async ({ page }) => {
   await expect(b.getByText('Insulin is running low')).toHaveCount(0);
 });
 
-// The Two Lanterns demo has no unlock box (its lanterns are in-memory and sealed rows are read-only),
-// so opening with a passphrase is covered on the real Kindle -> Lantern screens.
+test('a sealed row on Phone B opens with the passphrase from its unlock form', async ({ page }) => {
+  await openLanterns(page);
+  await kindle(phone(page, 'A'), 'Insulin is running low', 'tsubaki');
+  await passAtoB(page);
+  const b = phone(page, 'B');
+  const row = b.getByRole('listitem').filter({ hasText: 'Sealed with a passphrase' });
+  const field = row.getByLabel(/Family passphrase/);
+  await expect(field).toHaveAttribute('type', 'password');
+  await field.fill('wrong-word');
+  await row.getByRole('button', { name: 'Unlock' }).click();
+  await expect(row.getByText('That passphrase does not open it.')).toBeVisible();
+  await field.fill('tsubaki');
+  await row.getByRole('button', { name: 'Unlock' }).click();
+  await expect(b.getByText('Insulin is running low')).toBeVisible();
+});
+
+// Opening with a passphrase on the real Kindle -> Lantern screens.
 test('a sealed message opens only with the right passphrase', async ({ page }) => {
   await page.goto('/#/kindle');
   await page.getByLabel('Your message').fill('Need insulin at gym B');
@@ -29,27 +44,22 @@ test('a sealed message opens only with the right passphrase', async ({ page }) =
   await page.getByRole('button', { name: 'Light the flame' }).click();
   await expect(page.getByRole('heading', { name: 'Flame lit' })).toBeVisible();
   await page.getByRole('link', { name: 'See my lantern' }).click();
-  // BUG (reported to lead): shortly after the Lantern screen mounts, something remounts the flame card and
-  // wipes a half-typed passphrase (seen with the first failed auto-sync). Retry type+submit until it sticks.
+  // The Kindle "lit" view shows the same flame card, so wait until the route has swapped to the Lantern screen.
+  await expect(page.getByRole('heading', { name: 'Your lantern' })).toBeVisible();
 
   const card = page.getByRole('article').first();
-  const unlock = (word: string) => async () => {
+  const unlock = async (word: string) => {
     await card.getByLabel(/Family passphrase/).fill(word);
-    await expect(card.getByLabel(/Family passphrase/)).toHaveValue(word, { timeout: 1_000 });
-    await card.getByRole('button', { name: 'Unlock' }).click({ timeout: 2_000 });
+    await card.getByRole('button', { name: 'Unlock' }).click();
   };
 
   await expect(card.getByText('Sealed message')).toBeVisible();
   await expect(page.getByText('Need insulin at gym B')).toHaveCount(0);
 
-  await expect(async () => {
-    await unlock('wrong-word')();
-    await expect(card.getByText('That passphrase does not open it.')).toBeVisible({ timeout: 3_000 });
-  }).toPass({ timeout: 20_000 });
+  await unlock('wrong-word');
+  await expect(card.getByText('That passphrase does not open it.')).toBeVisible();
   await expect(page.getByText('Need insulin at gym B')).toHaveCount(0);
 
-  await expect(async () => {
-    await unlock('tsubaki')();
-    await expect(card.getByText('Need insulin at gym B')).toBeVisible({ timeout: 3_000 });
-  }).toPass({ timeout: 20_000 });
+  await unlock('tsubaki');
+  await expect(card.getByText('Need insulin at gym B')).toBeVisible();
 });

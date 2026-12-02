@@ -11,7 +11,7 @@
   "kindle.place": "場所（任意）",
   "kindle.pass": "合言葉（任意）",
   "kindle.pass.help": "この合言葉を知っている人だけが読めます。サーバーには送られません。",
-  "kindle.submit": "火をともす",
+  "kindle.submit": "火を灯す",
   "kindle.drill.note": "練習用です。本物のメッセージとは混ざりません。",
   "kindle.fail.empty": "まず、ひとことだけ書いてください。",
   "kindle.fail.too-long-bytes": "長すぎます。少し短くしてください（日本語は1文字3バイトで数えます）。",
@@ -20,9 +20,9 @@
   "kindle.fail.place-too-long": "場所が長すぎます。短くしてください。",
   "kindle.fail.kind": "この種類は使えません。ほかを選んでください。",
   "kindle.fail.sealed-not-allowed": "この種類は封印できません。合言葉を消してもう一度お試しください。",
-  "kindle.lit.title": "火がともりました",
-  "kindle.lit.ghost": "火がともりました。あなたが運びます。",
+  "kindle.lit.title": "火が灯りました",
+  "kindle.lit.ghost": "火が灯りました。あなたが運びます。",
   "kindle.lit.pass": "誰かに渡す",
   "kindle.lit.see": "提灯を見る",
-  "kindle.lit.another": "もう一つともす"
+  "kindle.lit.another": "もう一つ灯す"
 }
