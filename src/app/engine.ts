@@ -215,7 +215,7 @@ export async function createLantern(
       const now = env.now();
       let added = 0;
       for (const bytes of encoded) {
-        const r = decodeMessage(bytes, kindLookup);
+        const r = decodeMessage(bytes, kindLookup, now);
         if (!r.ok || r.message.expiresAt <= now) continue;
         if (!store.has(r.message.id)) added++;
         // A message that came off the gateway has been through at least one hop.
@@ -256,9 +256,9 @@ export async function createLantern(
    * - entries that merge but are evicted straight away (store full of higher priority) are neither added nor known
    */
   function receive(bytes: Uint8Array): { added: LanternItem[]; known: number; rejected: number } {
-    const d = decodeBundle(bytes, kindLookup);
-    if (!d.ok) return { added: [], known: 0, rejected: 1 };
     const now = env.now();
+    const d = decodeBundle(bytes, kindLookup, now);
+    if (!d.ok) return { added: [], known: 0, rejected: 1 };
     let rejected = d.rejected;
     let known = 0;
     const fresh: string[] = [];
@@ -269,7 +269,7 @@ export async function createLantern(
       }
       if (store.has(entry.message.id)) known++;
       else if (!fresh.includes(entry.message.id)) fresh.push(entry.message.id);
-      store = ingestFromBundle(store, entry, now);
+      store = ingestFromBundle(store, entry, now, now);
     }
     store = settle(store, now, priorityOf);
     void persist();
