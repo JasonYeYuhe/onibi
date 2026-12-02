@@ -1,0 +1,12 @@
+{
+  "scanner.start": "カメラを開始",
+  "scanner.stop": "カメラを止める",
+  "scanner.running": "カメラが動いています。",
+  "scanner.loading": "コード読み取りを準備しています。",
+  "scanner.video.label": "カメラの映像",
+  "scanner.error.permission-denied": "カメラが許可されていません。ブラウザの設定でこのサイトのカメラを許可し、もう一度「カメラを開始」を押してください。",
+  "scanner.error.no-camera": "使えるカメラが見つかりません。カメラを使っているほかのアプリを閉じて、もう一度試してください。",
+  "scanner.error.insecure-context": "カメラは安全な (https) ページでのみ使えます。https のアドレスからアプリを開き直してください。",
+  "scanner.error.unknown": "カメラを開始できませんでした。「カメラを開始」を押して、もう一度試してください。",
+  "scanner.decoder.error": "コード読み取りを読み込めませんでした。オンラインで一度ページを再読み込みしてから試してください。"
+}

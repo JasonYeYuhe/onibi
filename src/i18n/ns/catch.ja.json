@@ -1,0 +1,21 @@
+{
+  "catch.intro": "相手の画面にカメラを向けてください。炎がいっぱいになるまで動かさずに。",
+  "catch.progress": "{total} 枚中 {have} 枚",
+  "catch.waiting": "最初のコマを待っています。",
+  "catch.flame": "受け取りの進み具合",
+  "catch.error.bad-frame": "炎が揺らいで消えました。端末をもう少し近づけてください。",
+  "catch.error.foreign": "別の束のコードです。今のを読み終えるか、やり直してください。",
+  "catch.reset": "やり直す",
+  "catch.done.title": "炎を受け取りました",
+  "catch.done.ghost": "受け取りました。炎はあなたの提灯に入りました。",
+  "catch.done.added": "新しく {count} 件",
+  "catch.done.known": "{count} 件は既に持っていました",
+  "catch.done.rejected": "{count} 件は確認できず、除きました",
+  "catch.done.none": "今回は新しいものはありません。",
+  "catch.item.sealed": "封をされたメッセージ",
+  "catch.item.hops": "{hops} ホップ",
+  "catch.item.hops.one": "1 ホップ",
+  "catch.item.drill": "訓練",
+  "catch.see": "提灯を見る",
+  "catch.again": "もう一度受け取る"
+}

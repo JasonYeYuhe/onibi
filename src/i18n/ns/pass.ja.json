@@ -1,0 +1,16 @@
+{
+  "pass.empty": "まだ運ぶものがありません。先に灯をともすか、ほかの端末から受け取ってください。",
+  "pass.empty.kindle": "灯をともす",
+  "pass.hold.one": "画面を動かさずに持ってください。あとは相手の端末が読み取ります。",
+  "pass.hold.many": "画面を動かさず、相手の端末をこちらに向けたままにしてください。炎が順に流れます。",
+  "pass.brightness": "相手が読み取れるよう、画面の明るさを上げてください。",
+  "pass.frame": "{total} 枚中 {n} 枚目",
+  "pass.progress": "コマの位置",
+  "pass.carrying": "{count} 件を渡しています",
+  "pass.carrying.one": "1 件を渡しています",
+  "pass.stop": "止める",
+  "pass.stopped": "止めました。準備ができたらまた始めてください。",
+  "pass.start": "もう一度コードを表示",
+  "pass.qr.label": "QRコード、{frame}",
+  "pass.qr.label.one": "QRコード"
+}

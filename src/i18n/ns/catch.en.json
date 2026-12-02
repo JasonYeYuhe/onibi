@@ -1,0 +1,21 @@
+{
+  "catch.intro": "Point the camera at the other phone's screen. Hold still until the flame is full.",
+  "catch.progress": "{have} of {total} frames",
+  "catch.waiting": "Waiting for the first frame.",
+  "catch.flame": "Catching progress",
+  "catch.error.bad-frame": "The flame flickered out. Hold the phones a little closer.",
+  "catch.error.foreign": "That code is from a different bundle. Finish the current one, or start over.",
+  "catch.reset": "Start over",
+  "catch.done.title": "Flames caught",
+  "catch.done.ghost": "Caught! These flames are in your lantern now.",
+  "catch.done.added": "{count} new",
+  "catch.done.known": "{count} already known",
+  "catch.done.rejected": "{count} could not be verified and were left out",
+  "catch.done.none": "Nothing new this time.",
+  "catch.item.sealed": "Sealed message",
+  "catch.item.hops": "{hops} hops",
+  "catch.item.hops.one": "1 hop",
+  "catch.item.drill": "DRILL",
+  "catch.see": "See my lantern",
+  "catch.again": "Catch again"
+}
