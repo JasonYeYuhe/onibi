@@ -12,5 +12,22 @@
   "resources": [
     "file://.kiro/steering/product.md",
     "file://.kiro/steering/design-language.md"
-  ]
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:0186b6d0f7f486b601311914f5896743c78c598ef20fcec970a06469126ae343",
+    "source": "sha256:c4d895278184f2c263fdecd5b35ac956e566e59cd2c3373b880f7fa874b35311"
+  }
 }

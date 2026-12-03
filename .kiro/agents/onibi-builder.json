@@ -3,38 +3,58 @@
   "description": "Builder agent for Onibi with a browser MCP (Playwright) and a documentation MCP (Context7) wired in.",
   "prompt": "You build Onibi under the rules in `AGENTS.md` and `.kiro/steering`. Before using a library API from memory, look it up with the documentation MCP; before calling a UI change done, check it in the browser MCP, offline mode included. Keep `npm run typecheck`, `npm run lint` and `npm test` green. Add a dated entry to `docs/kiro-log.md` when a Kiro feature did something worth telling, failures included.",
   "tools": [
-    "read",
-    "write",
-    "shell",
+    "@context7",
     "@playwright",
-    "@context7"
+    "read",
+    "shell",
+    "write"
   ],
   "allowedTools": [
     "read",
     "@context7"
   ],
-  "hooks": {
-    "preToolUse": [
-      {
-        "matcher": "shell",
-        "command": "node scripts/pre-push-gate.mjs"
-      }
-    ],
-    "postToolUse": [
-      {
-        "matcher": "write",
+  "hooks": [
+    {
+      "name": "postToolUse-0",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
         "command": "node scripts/hook-when.mjs 'src/i18n/' 'node scripts/check-i18n.mjs'"
       },
-      {
-        "matcher": "write",
+      "timeout": 30
+    },
+    {
+      "name": "postToolUse-1",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
         "command": "node scripts/hook-when.mjs 'src/(core|kinds)/' 'npx vitest run src/core src/kinds --reporter=dot'"
       },
-      {
-        "matcher": "write",
+      "timeout": 300
+    },
+    {
+      "name": "postToolUse-2",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
         "command": "node scripts/hook-when.mjs '\\.kiro/specs/kinds/[^/_][^/]*\\.md$' 'node scripts/scaffold-kind.mjs'"
-      }
-    ]
-  },
+      },
+      "timeout": 60
+    },
+    {
+      "name": "preToolUse-0",
+      "trigger": "preToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node scripts/pre-push-gate.mjs"
+      },
+      "timeout": 900
+    }
+  ],
   "includeMcpJson": false,
   "resources": [
     "file://AGENTS.md",
@@ -57,5 +77,51 @@
         "@upstash/context7-mcp@latest"
       ]
     }
+  },
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "context7/*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "npm *",
+          "npx vitest *",
+          "npx playwright *",
+          "node scripts/*",
+          "git status*",
+          "git diff*",
+          "git add *",
+          "git commit *"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm -rf *",
+          "sudo *"
+        ],
+        "effect": "deny"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:af4a69e8b884c10fff08b62880aa50b69330c22c615af1fd29d915bf5e407722",
+    "source": "sha256:c32f6adc0abfa50a58f40ae18eab673a7bba3cc520392cb1306699579e95707c"
   }
 }

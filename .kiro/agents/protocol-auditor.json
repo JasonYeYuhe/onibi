@@ -13,5 +13,22 @@
     "file://docs/protocol.md",
     "file://.kiro/specs/core-protocol/design.md",
     "file://.kiro/specs/core-protocol/requirements.md"
-  ]
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:0186b6d0f7f486b601311914f5896743c78c598ef20fcec970a06469126ae343",
+    "source": "sha256:64ca572967a60904260343fa1474e10acc50347021203c17c2821d3b4f882e45"
+  }
 }
