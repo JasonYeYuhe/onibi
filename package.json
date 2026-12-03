@@ -18,7 +18,9 @@
     "test:e2e": "playwright test",
     "spike:qr": "node scripts/qr-spike.mjs",
     "build:api": "node scripts/build-api.mjs",
-    "build:vercel": "npm run build && node scripts/build-api.mjs"
+    "build:vercel": "npm run build && node scripts/build-api.mjs",
+    "check:api": "node scripts/build-api.mjs --check",
+    "smoke:live": "node scripts/smoke-live.mjs"
   },
   "keywords": [],
   "author": "",
