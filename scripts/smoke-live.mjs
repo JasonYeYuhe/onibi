@@ -49,7 +49,37 @@ await check('pull', '/api/pull', json(['messages', 'cursor']));
 await check('bundle reachable', '/api/bundle', ({ status, headers }) =>
   headers.get('x-vercel-error') ? `platform error ${headers.get('x-vercel-error')}` : status === 404 ? 'function missing (404)' : null);
 
+// Upload path without writing: 3 random bytes are not a valid bundle, so our function must answer a 4xx JSON error.
+{
+  const started = Date.now();
+  try {
+    const res = await fetch(`${base}/api/bundle`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: new Uint8Array([0x13, 0x37, 0xfe]),
+      signal: AbortSignal.timeout(20_000),
+    });
+    const type = res.headers.get('content-type') ?? '';
+    const text = await res.text();
+    let ok = res.status >= 400 && res.status < 500 && res.status !== 404 && !res.headers.get('x-vercel-error') && type.includes('application/json');
+    if (ok) { try { JSON.parse(text); } catch { ok = false; } }
+    const line = `${res.status} ${type} (${Date.now() - started} ms)`;
+    if (ok) results.push(`ok   bad upload rejected POST /api/bundle -> ${line}`);
+    else { failed++; results.push(`FAIL bad upload POST /api/bundle -> ${line}: expected a 4xx JSON error from our function; body: ${text.slice(0, 80)}`); }
+  } catch (e) {
+    failed++;
+    results.push(`FAIL bad upload POST /api/bundle: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 console.log(`Smoke check of ${base} at ${new Date().toISOString()}`);
+// Which commit is live? Best effort (needs the vercel CLI signed in); never fails the check.
+try {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync('npx', ['--no-install', 'vercel', 'api', '/v6/deployments?limit=20&target=production&state=READY'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const d = JSON.parse(out).deployments[0];
+  console.log(`Newest ready production deployment: ${d.meta?.githubCommitSha?.slice(0, 7) ?? '(no git commit, CLI upload)'} source=${d.source} created ${new Date(d.created).toISOString()}`);
+} catch { console.log('Newest production deployment: unknown (vercel CLI not available or not signed in)'); }
 for (const r of results) console.log(r);
 if (failed) {
   console.error(`${failed} check(s) failed.`);
