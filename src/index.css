@@ -51,6 +51,34 @@ body { background: var(--color-night); color: var(--color-bone); font-family: va
 .onibi-flicker { animation: onibi-flicker 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
 .onibi-drift { animation: onibi-drift 6s ease-in-out infinite; }
 
+@keyframes onibi-glow {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.86; }
+  70% { opacity: 0.95; }
+}
+@keyframes onibi-settle {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.3) translateY(10px); opacity: 0; }
+}
+@keyframes onibi-fade {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(24px) scale(0.5); opacity: 0; }
+}
+.onibi-glow { animation: onibi-glow 3.2s ease-in-out infinite; }
+.onibi-settle { animation: onibi-settle 0.8s ease-in forwards; }
+.onibi-fade { animation: onibi-fade 0.8s ease-in forwards; }
+
+/* Two Lanterns stage. On a narrow screen the sending phone leans in so its QR code can be shown bigger. */
+.onibi-stage { grid-template-columns: 1fr 1fr; transition: grid-template-columns 0.5s ease; }
+@media (max-width: 1023px) {
+  .onibi-stage[data-sending="a"] { grid-template-columns: 7fr 3fr; }
+  .onibi-stage[data-sending="b"] { grid-template-columns: 3fr 7fr; }
+}
+@media (min-width: 1024px) {
+  .onibi-stage { grid-template-columns: 1fr 1fr 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .onibi-flicker, .onibi-drift { animation: none; }
+  .onibi-flicker, .onibi-drift, .onibi-glow, .onibi-settle, .onibi-fade { animation: none; }
+  .onibi-stage { transition: none; }
 }

@@ -1,9 +1,6 @@
 {
   "lanterns.title": "Two Lanterns",
   "lanterns.intro": "Two phones in one tab. No network is used to pass a flame.",
-  "lanterns.step1": "1. Write a flame on Phone A.",
-  "lanterns.step2": "2. Press Pass.",
-  "lanterns.step3": "3. Watch it walk.",
   "lanterns.ghost.idle": "Write a flame, press Pass, and watch it walk to the other phone.",
   "lanterns.ghost.running": "The flame is crossing the dark. Hold still.",
   "lanterns.ghost.done": "It arrived. Try the other direction, or send it to the board.",
@@ -79,5 +76,11 @@
   "lanterns.real.boardUnknown": "Press a button above to see what the real board holds.",
   "lanterns.real.openBoard": "Open the board",
   "lanterns.drill.passphrase": "The sealed drill flame opens with the passphrase \"{word}\". It is public on purpose: type it in the board's Family lookup to read it and reply.",
-  "lanterns.ghost.nothing": "Kindle a flame first, or press Load drill data."
+  "lanterns.ghost.nothing": "Kindle a flame first, or press Load drill data.",
+  "lanterns.write.open": "Write a flame",
+  "lanterns.write.close": "Close the form",
+  "lanterns.count": "{n} flames inside",
+  "lanterns.count.one": "1 flame inside",
+  "lanterns.count.zero": "Unlit: no flames yet",
+  "lanterns.crossing": "The flame is crossing to {phone}."
 }

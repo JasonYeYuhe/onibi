@@ -72,3 +72,26 @@ test('with both phones empty, Load drill data is the first step and Pass waits f
   await page.getByRole('button', { name: 'Load drill data' }).click();
   await expect(pass).toBeEnabled();
 });
+
+// The demo must never make a visitor scroll to find the next button.
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`at ${viewport.width} px the first action and, after it, Pass to Phone B are on the first screen`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openLanterns(page);
+    const load = page.getByRole('button', { name: 'Load drill data' });
+    await expect(load).toBeInViewport();
+    await load.click();
+    await expect(phone(page, 'A').getByRole('button', { name: 'Pass to Phone B' })).toBeInViewport();
+  });
+}
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('the crossing is a state change in text, with no flame drifting', async ({ page }) => {
+    await openLanterns(page);
+    await page.getByRole('button', { name: 'Load drill data' }).click();
+    await phone(page, 'A').getByRole('button', { name: 'Pass to Phone B' }).click();
+    await expect(phone(page, 'B').getByText(/Caught \d+ new flames?\./)).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId('crossing-flame')).toHaveCount(0);
+  });
+});
