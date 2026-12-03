@@ -20,5 +20,29 @@
   "resources": [
     "file://docs/BRIEF.md",
     "file://docs/submission/video-script.md"
-  ]
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_write",
+        "match": [
+          "docs/submission/video-script.md"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:0e922b19113d3b612f0977593dd998458c397c829c6f7d531d052717d2c4d9c8",
+    "source": "sha256:50a24af363f58ddef58ceb2bfbb379defae4846876321ef7584abcfb2c30cd95"
+  }
 }
