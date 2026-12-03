@@ -14,7 +14,7 @@ Built with [Kiro](https://kiro.dev) for Kiroween 2026, in the Resurrection categ
 
 ## Try it in 30 seconds (for judges)
 
-1. **Laptop only: Two Lanterns.** Open https://onibi-eta.vercel.app and press "Light the lanterns". Two virtual phones appear in one tab.
+1. **Laptop only: Two Lanterns.** Open https://onibi-eta.vercel.app. Two virtual phones are on the first screen, in one tab.
    1. Press "Load drill data". Phone A gets five fictional DRILL flames, so nothing has to be typed. One of them is sealed with the public demo passphrase `onibi-demo`.
    2. Press "Pass to Phone B". The frames are drawn as QR pixels and read back by the production decoder; no network is used for this step.
    3. Press "Phone A reaches signal: upload to the real board". This sends the DRILL flames to the live gateway, which verifies every signature. Only DRILL flames are ever sent from the demo.

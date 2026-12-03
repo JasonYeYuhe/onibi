@@ -16,5 +16,5 @@ export const needKind: KindDefinition = {
     en: { label: "We need help", hint: "Ask for something urgent, like medicine or water." },
     ja: { label: "助けが必要", hint: "薬や水など、急ぎで必要なものを伝えます。" },
   },
-  icon: "M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.4Z",
+  icon: "M11 1h2v3h-2zM3.3 4.7l1.4-1.4 2.1 2.1-1.4 1.4zM20.7 4.7l-1.4-1.4-2.1 2.1 1.4 1.4zM7 17v-5a5 5 0 0 1 10 0v5zM4 18h16v3H4z",
 };

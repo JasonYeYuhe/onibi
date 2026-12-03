@@ -1,9 +1,6 @@
 {
   "lanterns.title": "ふたつの提灯",
   "lanterns.intro": "ひとつのタブに2台のスマホ。火を渡すのに通信は使いません。",
-  "lanterns.step1": "1. スマホAで火を灯す。",
-  "lanterns.step2": "2. 「渡す」を押す。",
-  "lanterns.step3": "3. 歩いていくのを見る。",
   "lanterns.ghost.idle": "火を灯して「渡す」を押すと、もう1台へ歩いていきます。",
   "lanterns.ghost.running": "火が闇を渡っています。そのまま待ちましょう。",
   "lanterns.ghost.done": "届きました。逆向きも試せます。伝言板へも送れます。",
@@ -79,5 +76,11 @@
   "lanterns.real.boardUnknown": "上のボタンを押すと、本物の伝言板の中身が見えます。",
   "lanterns.real.openBoard": "伝言板を開く",
   "lanterns.drill.passphrase": "封をした訓練の火は合言葉「{word}」で開きます。わざと公開しています。伝言板の「家族のメッセージ」に入力すると読めて、返信もできます。",
-  "lanterns.ghost.nothing": "先に火を灯すか、「訓練データを読み込む」を押してください。"
+  "lanterns.ghost.nothing": "先に火を灯すか、「訓練データを読み込む」を押してください。",
+  "lanterns.write.open": "伝言を書く",
+  "lanterns.write.close": "書くのをやめる",
+  "lanterns.count": "火が{n}つ入っています",
+  "lanterns.count.one": "火が1つ入っています",
+  "lanterns.count.zero": "まだ火がありません",
+  "lanterns.crossing": "火が{phone}へ渡っています。"
 }
