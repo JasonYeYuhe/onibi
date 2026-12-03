@@ -72,3 +72,15 @@ test('with both phones empty, Load drill data is the first step and Pass waits f
   await page.getByRole('button', { name: 'Load drill data' }).click();
   await expect(pass).toBeEnabled();
 });
+
+for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test(`at ${size.width} px the first action and, after Load drill data, Pass to Phone B are on screen without scrolling`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openLanterns(page);
+    const load = page.getByRole('button', { name: 'Load drill data' });
+    await expect(load).toBeInViewport();
+    await load.click();
+    await expect(phone(page, 'A').getByRole('button', { name: 'Pass to Phone B' })).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+}

@@ -1,9 +1,8 @@
 import { t } from '../i18n';
 import { useLocale } from '../app/useLocale';
 import { hrefFor, type Route } from '../app/router';
-import { Button } from './Button';
 import { Card } from './Card';
-import { Ghost, type GhostMood } from './Ghost';
+import { Ghost } from './Ghost';
 import { TwoLanternsSection } from './lanterns/TwoLanterns';
 import { LoopFlow } from './lanterns/LoopFlow';
 import { AboutScreen } from './screens/AboutScreen';
@@ -14,62 +13,31 @@ import { CatchScreen } from './screens/CatchScreen';
 import { BoardScreen } from './screens/BoardScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 
-const MOOD: Record<Route, GhostMood> = {
-  landing: 'happy',
-  lantern: 'calm',
-  kindle: 'calm',
-  pass: 'calm',
-  catch: 'calm',
-  board: 'calm',
-  about: 'happy',
-  settings: 'calm',
-};
-
-function Page({ route, children }: { route: Route; children?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">{t(`route.${route}.title`)}</h1>
-      <Ghost mood={MOOD[route]} line={t(`ghost.${route}`)} />
-      {children}
-    </div>
-  );
-}
-
-function scrollToLanterns() {
-  const el = document.getElementById('two-lanterns');
-  if (!el) return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  // Keyboard and screen-reader focus follows the scroll.
-  document.getElementById('two-lanterns-h')?.focus({ preventScroll: true });
-}
-
+/** The live demo and its first action come first; the explanation sits below it. */
 function Landing() {
   return (
-    <Page route="landing">
-      <p className="text-lg">{t('app.tagline')}</p>
-      <p>{t('landing.pitch')}</p>
-      <p>{t('landing.pitch.offline')}</p>
-      <LoopFlow />
-      <Card title={t('landing.why.title')}>
-        <p>{t('landing.why.body')}</p>
-        <p className="mt-2 text-sm text-bone/70">{t('landing.why.source')}</p>
-      </Card>
-      <Card title={t('landing.try.title')}>
-        <ol className="mb-4 list-decimal space-y-1 pl-6">
-          <li>{t('landing.try.step1')}</li>
-          <li>{t('landing.try.step2')}</li>
-          <li>{t('landing.try.step3')}</li>
-        </ol>
-        <Button onClick={scrollToLanterns}>{t('landing.try.start')}</Button>
-      </Card>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold">{t('route.landing.title')}</h1>
+        <p className="text-base text-bone/90">{t('app.tagline')}</p>
+      </div>
       <section id="two-lanterns" aria-label={t('landing.two.title')} data-testid="two-lanterns" className="scroll-mt-4">
         <TwoLanternsSection />
       </section>
-      <a href={hrefFor('about')} className="inline-flex min-h-12 items-center underline underline-offset-4">
-        {t('landing.about')}
-      </a>
-    </Page>
+      <div className="mt-6 flex flex-col gap-6">
+        <Ghost mood="happy" line={t('ghost.landing')} />
+        <p>{t('landing.pitch')}</p>
+        <p>{t('landing.pitch.offline')}</p>
+        <LoopFlow />
+        <Card title={t('landing.why.title')}>
+          <p>{t('landing.why.body')}</p>
+          <p className="mt-2 text-sm text-bone/70">{t('landing.why.source')}</p>
+        </Card>
+        <a href={hrefFor('about')} className="inline-flex min-h-12 items-center underline underline-offset-4">
+          {t('landing.about')}
+        </a>
+      </div>
+    </div>
   );
 }
 

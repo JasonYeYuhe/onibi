@@ -13,7 +13,7 @@ import { t, type Locale } from '../../i18n';
 import { KINDS, kindById } from '../../kinds/registry';
 import { memoryPersistence } from '../../storage/memory';
 import type { QrMatrix } from '../../transports/qr/encode';
-import { drawToCanvas } from '../../transports/qr/render';
+import { drawToCanvas, fitScale } from '../../transports/qr/render';
 import { Button, ButtonLink } from '../Button';
 import { Card } from '../Card';
 import { Flame } from '../Flame';
@@ -69,23 +69,45 @@ const tn = (key: string, n: number) => t(n === 1 ? `${key}.one` : key, { n });
 
 function ModeBadge({ drill }: { drill: boolean }) {
   return (
-    <span className="rounded-md border border-bone/40 px-2 font-mono text-xs">
+    <span className="rounded-md border border-bone/40 px-1.5 font-mono text-[11px] leading-5">
       {drill ? t('lanterns.mode.drill') : t('lanterns.mode.real')}
     </span>
   );
 }
 
+/** The frame the sender shows. Display only (the decoder reads its own offscreen copy); modules stay whole pixels. */
 function QrView({ matrix, alt }: { matrix: QrMatrix; alt: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [px, setPx] = useState(0);
   useEffect(() => {
-    if (ref.current) drawToCanvas(ref.current, matrix, 4);
+    const c = ref.current;
+    const b = box.current;
+    if (!c || !b) return;
+    drawToCanvas(c, matrix, 1);
+    const fit = () => setPx(fitScale(matrix.size, b.clientWidth) * c.width);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(b);
+    return () => ro.disconnect();
   }, [matrix]);
-  return <canvas ref={ref} role="img" aria-label={alt} className="aspect-square w-full max-w-60 self-center rounded-lg bg-white" style={{ imageRendering: 'pixelated' }} />;
+  return (
+    <div ref={box} className="flex w-full justify-center">
+      <canvas
+        ref={ref}
+        role="img"
+        aria-label={alt}
+        className="rounded-sm bg-white shadow-[0_0_32px_rgba(232,228,216,0.35)]"
+        style={{ imageRendering: 'pixelated', width: px || undefined, height: px || undefined }}
+      />
+    </div>
+  );
 }
 
-function KindIcon({ path }: { path: string }) {
+/** Ember is for urgent needs only; the label beside the icon says the same in words. */
+function KindIcon({ path, urgent = false, size = 24 }: { path: string; urgent?: boolean; size?: number }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0 fill-fire">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${urgent ? 'fill-ember' : 'fill-fire'}`}>
       <path d={path} />
     </svg>
   );
@@ -93,21 +115,23 @@ function KindIcon({ path }: { path: string }) {
 
 function ItemRow({ item, locale, fresh }: { item: LanternItem; locale: Locale; fresh: boolean }) {
   const kind = kindById(item.kind);
+  const urgent = item.kind === 'need';
   const [opened, setOpened] = useState<string | null>(null);
   const text = item.sealed ? opened : item.text;
   return (
-    <li className="flex gap-2 rounded-xl border border-white/10 p-2">
-      {kind && <KindIcon path={kind.icon} />}
+    <li className={`flex gap-1.5 rounded-lg border p-1.5 ${urgent ? 'border-ember/60' : fresh ? 'border-fire/60' : 'border-white/10'}`}>
+      {kind && <KindIcon path={kind.icon} urgent={urgent} size={18} />}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{kind ? kind.strings[locale].label : item.kind}</p>
-        <p className="break-words text-sm">{text ?? t('lanterns.list.sealed')}</p>
+        <p className={`text-xs font-semibold leading-4 ${urgent ? 'text-ember' : ''}`}>{kind ? kind.strings[locale].label : item.kind}</p>
+        <p className="line-clamp-2 break-words text-xs leading-4">{text ?? t('lanterns.list.sealed')}</p>
         {text === null && <SealedUnlock id={item.id} onOpened={setOpened} />}
-        <p className="mt-1 flex flex-wrap gap-x-2 font-mono text-xs text-bone/70">
+        <p className="mt-0.5 flex flex-wrap gap-x-1.5 font-mono text-[10px] leading-4 text-bone/75">
           {fresh && <span className="text-fire">{t('lanterns.list.new')}</span>}
-          {item.drill && <span>{t('lanterns.mode.drill')}</span>}
-          <span>{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
           <span>{tn('lanterns.list.hops', item.hops)}</span>
-          <span>{item.delivered ? t('lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
+          <span>{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
+          {/* The phone header already says DRILL; a narrow phone keeps only what changes. */}
+          {item.drill && <span className="hidden @2xl:inline">{t('lanterns.mode.drill')}</span>}
+          <span className={item.delivered ? '' : 'hidden @2xl:inline'}>{item.delivered ? t('lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
         </p>
       </div>
     </li>
@@ -133,19 +157,19 @@ function KindleForm({ locale }: { locale: Locale }) {
     } else setMsg({ ok: false, text: t(`lanterns.error.${r.reason}`) });
   }
 
-  const field = 'min-h-12 w-full rounded-xl border border-bone/40 bg-night px-3 text-base text-bone placeholder:text-bone/60';
+  const field = 'min-h-12 w-full rounded-lg border border-bone/40 bg-night px-2 text-base text-bone placeholder:text-bone/60';
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
-      <label htmlFor={`${id}-k`} className="text-sm">{t('lanterns.form.kind')}</label>
+    <form onSubmit={submit} className="flex flex-col gap-1.5">
+      <label htmlFor={`${id}-k`} className="text-xs">{t('lanterns.form.kind')}</label>
       <select id={`${id}-k`} className={field} value={kind} onChange={(e) => setKind(e.target.value)}>
         {WRITABLE.map((k) => (
           <option key={k.id} value={k.id}>{k.strings[locale].label}</option>
         ))}
       </select>
-      {def && <p className="text-sm text-bone/70">{def.strings[locale].hint}</p>}
-      <label htmlFor={`${id}-t`} className="text-sm">{t('lanterns.form.text')}</label>
+      {def && <p className="text-xs text-bone/75">{def.strings[locale].hint}</p>}
+      <label htmlFor={`${id}-t`} className="text-xs">{t('lanterns.form.text')}</label>
       <input id={`${id}-t`} className={field} value={body} placeholder={t('lanterns.form.textPlaceholder')} onChange={(e) => setBody(e.target.value)} autoComplete="off" />
-      <label htmlFor={`${id}-p`} className="text-sm">{t('lanterns.form.passphrase')}</label>
+      <label htmlFor={`${id}-p`} className="text-xs">{t('lanterns.form.passphrase')}</label>
       <input
         id={`${id}-p`}
         type="password"
@@ -156,25 +180,42 @@ function KindleForm({ locale }: { locale: Locale }) {
         aria-describedby={sealable ? undefined : `${id}-pn`}
         autoComplete="off"
       />
-      {!sealable && <p id={`${id}-pn`} className="text-sm text-bone/70">{t('lanterns.form.passphraseOff')}</p>}
-      <Button type="submit" variant="quiet">{t('lanterns.form.kindle')}</Button>
-      <p role="status" className="min-h-6 text-sm">{msg?.text}</p>
+      {!sealable && <p id={`${id}-pn`} className="text-xs text-bone/75">{t('lanterns.form.passphraseOff')}</p>}
+      <Button type="submit" variant="quiet" className="px-2">{t('lanterns.form.kindle')}</Button>
+      <p role="status" className="min-h-5 text-xs">{msg?.text}</p>
     </form>
   );
 }
 
 function Viewfinder({ reduced }: { reduced: boolean }) {
   return (
-    <div className="relative h-24 overflow-hidden rounded-xl border-2 border-dashed border-fire/60" aria-hidden="true">
+    <div className="relative h-20 overflow-hidden rounded-lg border-2 border-dashed border-fire/60" aria-hidden="true">
       {!reduced && <div className="onibi-sweep absolute inset-x-0 top-0 h-1 bg-fire shadow-[0_0_12px_var(--color-fire)]" />}
     </div>
   );
 }
 
+/** Crossed bars: this phone has no signal. Also said in words for screen readers. */
+function NoSignal() {
+  return (
+    <span className="flex items-center gap-1 text-bone/75">
+      <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" className="fill-current">
+        <rect x="0" y="8" width="2.5" height="4" rx="0.5" opacity="0.5" />
+        <rect x="3.5" y="5.5" width="2.5" height="6.5" rx="0.5" opacity="0.5" />
+        <rect x="7" y="3" width="2.5" height="9" rx="0.5" opacity="0.5" />
+        <rect x="10.5" y="0.5" width="2.5" height="11.5" rx="0.5" opacity="0.5" />
+        <path d="M1 1l12 10" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      <span className="sr-only">{t('lanterns.gateway.off')}</span>
+    </span>
+  );
+}
+
 function Phone({
-  side, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary,
+  side, address, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary,
 }: {
   side: Side;
+  address: string;
   phase: Phase;
   shown: QrMatrix | null;
   busy: boolean;
@@ -193,80 +234,220 @@ function Phone({
   const failed = phase.kind === 'failed' && phase.from === side ? phase : null;
   const fresh = new Set(done?.addedIds ?? []);
   const running = phase.kind === 'running';
+  const [writing, setWriting] = useState(false);
   const hintId = useId();
+  const formId = useId();
+  const lit = items.length > 0;
 
   return (
-    <Card>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">{t(PHONES[side])}</h3>
-          <ModeBadge drill={settings.drill} />
-        </div>
-
-        {sending && phase.kind === 'running' && (
-          <div className="flex flex-col gap-2">
-            {shown && <QrView matrix={shown} alt={t('lanterns.pass.qrAlt', { frame: phase.frame, frames: phase.frames })} />}
-            <p role="status" className="text-center font-mono text-sm">
-              {t('lanterns.pass.sending', { frame: phase.frame, frames: phase.frames })}
-            </p>
-          </div>
-        )}
-        {receiving && phase.kind === 'running' && (
-          <div className="flex flex-col gap-2">
-            <Viewfinder reduced={reduced} />
-            <div className="flex items-center gap-3">
-              <Flame progress={flameProgress(phase)} size={56} decorative />
-              <p role="status" className="text-sm">
-                {phase.total > 0 ? t('lanterns.pass.scanning', { have: phase.have, total: phase.total }) : t('lanterns.pass.scanningStart')}
-              </p>
+    <section className="relative flex flex-col items-stretch gap-2" aria-labelledby={`${formId}-h`}>
+      {/* Lantern light: the phone glows when it carries flames. */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -inset-4 rounded-[3rem] transition-opacity duration-700 ${lit ? 'opacity-100' : 'opacity-30'}`}
+        style={{ background: 'radial-gradient(closest-side, rgba(127,224,200,0.16), transparent)' }}
+      />
+      <div className="relative rounded-[1.75rem] border border-bone/25 bg-[#151a21] p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.6)]">
+        <div className="flex min-h-36 flex-col gap-2 overflow-hidden rounded-[1.35rem] bg-night px-2 pb-2 pt-1.5 @2xl:min-h-60 @2xl:px-3">
+          <div className="mx-auto h-1.5 w-12 rounded-full bg-white/10" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-1">
+            <h3 id={`${formId}-h`} className="text-sm font-semibold">{t(PHONES[side])}</h3>
+            <div className="flex items-center gap-1.5">
+              <NoSignal />
+              <ModeBadge drill={settings.drill} />
             </div>
           </div>
-        )}
-        {done && (
-          <div className="flex items-center gap-3" role="status">
-            <Flame progress={1} size={56} decorative />
-            <p className="text-sm">
-              {tn('lanterns.pass.caught', done.added)}
-              {done.known > 0 && ` ${t('lanterns.pass.known', { n: done.known })}`}
-              {done.rejected > 0 && ` ${tn('lanterns.pass.rejected', done.rejected)}`}
+          <p className="-mt-1 font-mono text-[11px] text-fire/90" aria-label={t('lanterns.node', { address })}>
+            {address}
+          </p>
+
+          {sending && phase.kind === 'running' && (
+            <div className="flex flex-col gap-2">
+              {shown && <QrView matrix={shown} alt={t('lanterns.pass.qrAlt', { frame: phase.frame, frames: phase.frames })} />}
+              <p role="status" className="text-center font-mono text-xs">
+                {t('lanterns.pass.sending', { frame: phase.frame, frames: phase.frames })}
+              </p>
+            </div>
+          )}
+          {receiving && phase.kind === 'running' && (
+            <div className="flex flex-col gap-2">
+              <Viewfinder reduced={reduced} />
+              <div className="flex items-center gap-2">
+                <Flame progress={flameProgress(phase)} size={40} decorative />
+                <p role="status" className="text-xs">
+                  {phase.total > 0 ? t('lanterns.pass.scanning', { have: phase.have, total: phase.total }) : t('lanterns.pass.scanningStart')}
+                </p>
+              </div>
+            </div>
+          )}
+          {done && (
+            <div className="flex items-center gap-2 rounded-lg bg-fire/10 p-1.5" role="status">
+              <Flame progress={1} size={40} decorative />
+              <p className="text-xs">
+                {tn('lanterns.pass.caught', done.added)}
+                {done.known > 0 && ` ${t('lanterns.pass.known', { n: done.known })}`}
+                {done.rejected > 0 && ` ${tn('lanterns.pass.rejected', done.rejected)}`}
+              </p>
+            </div>
+          )}
+          {failed && (
+            <p role="status" className="rounded-lg border border-bone/60 p-1.5 text-xs">
+              {failed.reason === 'nothing' ? t('lanterns.pass.nothing') : t('lanterns.pass.failed')}
             </p>
-          </div>
-        )}
-        {failed && (
-          <p role="status" className="rounded-xl border border-bone/60 p-2 text-sm">
-            {failed.reason === 'nothing' ? t('lanterns.pass.nothing') : t('lanterns.pass.failed')}
-          </p>
-        )}
+          )}
 
-        <KindleForm locale={locale} />
+          {writing && (
+            <div id={formId}>
+              <KindleForm locale={locale} />
+            </div>
+          )}
 
-        <Button
-          variant={primary ? 'primary' : 'quiet'}
-          disabled={running || busy || bothEmpty}
-          aria-disabled={running || busy || bothEmpty}
-          aria-describedby={bothEmpty ? `${hintId}` : undefined}
-          onClick={() => onPass(side)}
-        >
-          {running || busy ? t('lanterns.pass.busy') : t(`lanterns.pass.to.${other(side)}`)}
-        </Button>
-        {bothEmpty && (
-          <p id={hintId} className="text-sm text-bone/70">
-            {t('lanterns.pass.nothing')}
-          </p>
-        )}
-
-        <h4 className="text-sm font-semibold">{t('lanterns.list.title')}</h4>
-        {items.length === 0 ? (
-          <p className="text-sm text-bone/70">{t('lanterns.list.empty')}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {items.map((i) => (
-              <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} />
-            ))}
-          </ul>
-        )}
+          {!sending && (
+            <>
+              <h4 className="sr-only">{t('lanterns.list.title')}</h4>
+              {items.length === 0 ? (
+                !receiving && <p className="text-xs text-bone/75">{t('lanterns.list.empty')}</p>
+              ) : (
+                <ul className="flex max-h-44 flex-col gap-1.5 overflow-y-auto pr-0.5 @2xl:max-h-52">
+                  {items.map((i) => (
+                    <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} />
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
       </div>
-    </Card>
+
+      <Button
+        variant={primary ? 'primary' : 'quiet'}
+        className={`px-2 leading-tight ${primary ? 'shadow-[0_0_24px_rgba(127,224,200,0.45)]' : ''}`}
+        disabled={running || busy || bothEmpty}
+        aria-disabled={running || busy || bothEmpty}
+        aria-describedby={bothEmpty && side === 'a' ? hintId : undefined}
+        onClick={() => onPass(side)}
+      >
+        {running || busy ? t('lanterns.pass.busy') : t(`lanterns.pass.to.${other(side)}`)}
+      </Button>
+      {bothEmpty && side === 'a' && (
+        <p id={hintId} className="text-xs text-bone/75">
+          {t('lanterns.pass.nothing')}
+        </p>
+      )}
+      <Button variant="quiet" className="px-2 text-sm" aria-expanded={writing} aria-controls={writing ? formId : undefined} onClick={() => setWriting((w) => !w)}>
+        {writing ? t('lanterns.write.close') : t('lanterns.write')}
+      </Button>
+    </section>
+  );
+}
+
+/** Point on the road's curve, in percent of the road box. t = 0 at Phone A, 1 at Phone B. */
+const ROAD = { p: [[25, 82], [38, 6], [62, 6], [75, 82]] as const };
+/** The road as an SVG path in pixels for a box of w x h; reversed runs from Phone B to Phone A. */
+function roadPath(w: number, h: number, reversed: boolean): string {
+  const pts = (reversed ? [...ROAD.p].reverse() : ROAD.p).map(([x, y]) => `${(x * w) / 100} ${(y * h) / 100}`);
+  return `M${pts[0]} C${pts[1]} ${pts[2]} ${pts[3]}`;
+}
+function roadPoint(tt: number): [number, number] {
+  const u = 1 - tt;
+  const [p0, p1, p2, p3] = ROAD.p;
+  const at = (i: 0 | 1) => u * u * u * p0[i] + 3 * u * u * tt * p1[i] + 3 * u * tt * tt * p2[i] + tt * tt * tt * p3[i];
+  return [at(0), at(1)];
+}
+
+/**
+ * The night road between the two nodes. The flame's place on it follows the pieces actually caught, so it never runs
+ * ahead of the real pass. With reduced motion it does not travel: it is at one node or the other, and the caption says where.
+ */
+function Road({ phase, reduced, addr }: { phase: Phase; reduced: boolean; addr: Record<Side, string> }) {
+  let along: number | null = null;
+  let caption = t('lanterns.road.idle');
+  let hops = 0;
+  if (phase.kind === 'running') {
+    const p = reduced ? 0 : 0.05 + 0.9 * flameProgress(phase);
+    along = phase.from === 'a' ? p : 1 - p;
+    caption = phase.total > 0 ? t('lanterns.road.running', { have: phase.have, total: phase.total }) : t('lanterns.road.leaving', { from: addr[phase.from] });
+  } else if (phase.kind === 'done') {
+    along = phase.from === 'a' ? 1 : 0;
+    hops = 1;
+    caption = t('lanterns.road.done', { to: addr[other(phase.from)] });
+  } else if (phase.kind === 'failed' && phase.reason !== 'nothing') {
+    caption = t('lanterns.road.failed');
+  }
+  const lit = along === null ? 0 : phase.kind !== 'idle' && phase.from === 'b' ? 1 - along : along;
+  const box = useRef<HTMLDivElement>(null);
+  const [[w, h], setSize] = useState<[number, number]>([400, 100]);
+  useEffect(() => {
+    const b = box.current;
+    if (!b) return;
+    const fit = () => setSize([b.clientWidth || 400, b.clientHeight || 100]);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, []);
+  const pos = along === null ? null : roadPoint(along);
+  const reverse = phase.kind !== 'idle' && phase.from === 'b';
+  return (
+    <div ref={box} className="relative mx-auto h-24 w-full max-w-3xl @2xl:h-28" aria-hidden="true">
+      {/* Drawn in real pixels (not a stretched viewBox) so dots stay round and the lit length is exact. */}
+      <svg viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 size-full overflow-visible">
+        <path d={roadPath(w, h, false)} fill="none" stroke="#e8e4d8" strokeOpacity="0.35" strokeWidth="2" strokeLinecap="round" strokeDasharray="0.1 7" />
+        {lit > 0 && (
+          <path
+            d={roadPath(w, h, reverse)}
+            pathLength={1}
+            fill="none"
+            stroke="#7fe0c8"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray={`${lit} 2`}
+            className={reduced ? '' : 'transition-[stroke-dasharray] duration-500 ease-out'}
+            style={{ filter: 'drop-shadow(0 0 4px #7fe0c8)' }}
+          />
+        )}
+      </svg>
+      {(['a', 'b'] as const).map((s) => (
+        <div key={s} className="absolute" style={{ left: s === 'a' ? '25%' : '75%', top: '82%' }}>
+          <span className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fire bg-night shadow-[0_0_10px_#7fe0c8]" />
+          <span className={`absolute -translate-y-1/2 whitespace-nowrap font-mono text-[11px] text-bone/80 ${s === 'a' ? 'right-3' : 'left-3'}`}>{addr[s]}</span>
+        </div>
+      ))}
+      <div className="absolute left-1/2 top-[30%] flex w-[44%] -translate-x-1/2 flex-col items-center gap-1 text-center">
+        <span key={hops} className={`rounded-md border px-2 font-mono text-[11px] leading-5 ${hops ? 'onibi-tick border-fire text-fire' : 'border-bone/30 text-bone/75'}`}>
+          {t('lanterns.road.hop', { n: hops })}
+        </span>
+        <span className="font-mono text-[11px] leading-4 text-bone/80">{caption}</span>
+      </div>
+      {pos && (
+        <div
+          className={`absolute -translate-x-1/2 -translate-y-[85%] ${reduced ? '' : 'transition-[left,top] duration-500 ease-out'}`}
+          style={{ left: `${pos[0]}%`, top: `${pos[1]}%`, filter: 'drop-shadow(0 0 10px #7fe0c8)' }}
+        >
+          <Flame size={30} decorative />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** An abstract street map at night: roads, blocks and a river. No tiles, no place names, decoration only. */
+function NightMap() {
+  return (
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+      <path d="M-20 230 C80 200 140 260 230 228 S360 190 430 214" fill="none" stroke="#7fe0c8" strokeOpacity="0.05" strokeWidth="22" />
+      <g stroke="#e8e4d8" strokeOpacity="0.07" fill="none">
+        <path d="M0 60h400M0 140h400M0 270h400M70 0v300M190 0v300M320 0v300" strokeWidth="5" />
+        <path d="M-10 10 L160 300M260 -10 L410 120M0 100h70M190 40h130M320 180h80M70 190h120" strokeWidth="2" />
+      </g>
+      <g fill="#e8e4d8" fillOpacity="0.025">
+        <rect x="80" y="70" width="100" height="60" rx="3" />
+        <rect x="200" y="70" width="110" height="60" rx="3" />
+        <rect x="200" y="150" width="50" height="40" rx="3" />
+        <rect x="330" y="70" width="60" height="60" rx="3" />
+        <rect x="10" y="150" width="50" height="40" rx="3" />
+      </g>
+    </svg>
   );
 }
 
@@ -348,7 +529,7 @@ function SimulatedBody({ lanterns, gateway }: { lanterns: Record<Side, Lantern>;
               const kind = kindById(b.kind);
               return (
                 <li key={b.id} className="flex gap-2 rounded-xl border border-white/10 p-2 text-sm">
-                  {kind && <KindIcon path={kind.icon} />}
+                  {kind && <KindIcon path={kind.icon} urgent={kind.id === 'need'} />}
                   <span className="min-w-0 flex-1 break-words">
                     <span className="font-semibold">{kind ? kind.strings[locale].label : b.kind}</span>{' '}
                     {b.text ?? t('lanterns.list.sealed')}
@@ -429,7 +610,7 @@ function RealBody({
             const kind = kindById(n.kind);
             return (
               <li key={n.id} className="flex gap-2 rounded-xl border border-white/10 p-2 text-sm">
-                {kind && <KindIcon path={kind.icon} />}
+                {kind && <KindIcon path={kind.icon} urgent={kind.id === 'need'} />}
                 <span className="min-w-0 flex-1 break-words">
                   <span className="font-semibold">{kind ? kind.strings[locale].label : n.kind}</span> {n.text}
                   <span className="block font-mono text-xs text-bone/70">
@@ -472,7 +653,7 @@ function GatewayStrip({
 
 // ---- the section ----------------------------------------------------------------------------------------
 
-const MOOD: Record<string, GhostMood> = { idle: 'calm', running: 'calm', done: 'happy', failed: 'worried', nothing: 'calm' };
+const MOOD: Record<string, GhostMood> = { idle: 'calm', load: 'calm', pass: 'happy', running: 'calm', done: 'happy', failed: 'worried', nothing: 'calm' };
 
 /** True while neither phone holds any flame. */
 function useBothEmpty(lanterns: Record<Side, Lantern> | null): boolean {
@@ -550,58 +731,82 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
   }, [phase.kind]);
   // The one mint button follows the step: load data, then pass, then reach signal.
   const step: 'load' | 'pass' | 'signal' = bothEmpty ? 'load' : passed ? 'signal' : 'pass';
-  const ghostKey = phase.kind === 'failed' && phase.reason === 'nothing' ? 'nothing' : phase.kind;
+  // The guide speaks to the step until a pass has started, then to the pass itself.
+  const ghostKey =
+    phase.kind === 'failed' && phase.reason === 'nothing' ? 'nothing' : phase.kind === 'idle' ? (step === 'load' ? 'load' : 'pass') : phase.kind;
+  const addr: Record<Side, string> = { a: lanterns?.a.identity.address ?? '…', b: lanterns?.b.identity.address ?? '…' };
 
   return (
-    // Breaks out of the shared max-w-xl column (centred, up to 64rem wide) so the two phones sit side by side.
-    <div className="relative left-1/2 w-[min(64rem,calc(100vw-2rem))] -translate-x-1/2">
-    <section className="@container flex flex-col gap-4" aria-labelledby="two-lanterns-h">
-      <style>{`
-        @keyframes onibi-sweep { from { top: 0 } to { top: calc(100% - 4px) } }
-        .onibi-sweep { animation: onibi-sweep 1.2s linear infinite alternate; }
-        @media (prefers-reduced-motion: reduce) { .onibi-sweep { animation: none; display: none; } }
-      `}</style>
-      {/* The intro keeps the page column's width and left edge; only the two phones use the wide block. */}
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <h2 id="two-lanterns-h" tabIndex={-1} className="text-2xl font-semibold">{t('lanterns.title')}</h2>
-        <p>{t('lanterns.intro')}</p>
-        <ol className="flex flex-col gap-1 font-mono text-sm">
-          <li>{t('lanterns.step1')}</li>
-          <li>{t('lanterns.step2')}</li>
-          <li>{t('lanterns.step3')}</li>
-        </ol>
-        <Ghost mood={MOOD[ghostKey] ?? 'calm'} line={t(`lanterns.ghost.${ghostKey}`)} />
-      </div>
-
-      {loadError && <p role="alert">{t('lanterns.loadError')}</p>}
-      {!lanterns && !loadError && <p role="status">{t('lanterns.loading')}</p>}
-      {lanterns && (
-        <>
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-x-4">
-              <Button variant={step === 'load' ? 'primary' : 'quiet'} onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
-              <label htmlFor={drillId} className="flex min-h-12 items-center gap-3">
-                <input id={drillId} type="checkbox" role="switch" className="size-6 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
-                <span>{t('lanterns.drillSwitch')}</span>
-              </label>
+    // Breaks out of the shared max-w-xl column (centred, up to 72rem wide) so the night map can hold both phones.
+    <div className="relative left-1/2 w-[min(72rem,calc(100vw-1rem))] -translate-x-1/2">
+      <section
+        className="@container relative overflow-hidden rounded-3xl border border-white/10 bg-[#070a0e]"
+        aria-labelledby="two-lanterns-h"
+      >
+        <style>{`
+          @keyframes onibi-sweep { from { top: 0 } to { top: calc(100% - 4px) } }
+          .onibi-sweep { animation: onibi-sweep 1.2s linear infinite alternate; }
+          @keyframes onibi-tick { from { transform: translateY(-4px); opacity: 0.2 } to { transform: none; opacity: 1 } }
+          .onibi-tick { animation: onibi-tick 0.5s ease-out; }
+          @media (prefers-reduced-motion: reduce) { .onibi-sweep { animation: none; display: none; } .onibi-tick { animation: none; } }
+        `}</style>
+        <NightMap />
+        <div className="relative flex flex-col gap-2 p-2 pt-3 @2xl:gap-3 @2xl:p-5">
+          <div className="flex flex-col gap-2 px-1 @2xl:flex-row @2xl:items-end @2xl:justify-between">
+            <div className="flex flex-col gap-1">
+              <h2 id="two-lanterns-h" tabIndex={-1} className="flex items-baseline gap-2 text-lg font-semibold @2xl:text-xl">
+                {t('lanterns.title')}
+                <span className="font-mono text-[11px] font-normal text-fire/90">{t('lanterns.offline')}</span>
+              </h2>
+              <Ghost compact mood={MOOD[ghostKey] ?? 'calm'} line={t(`lanterns.ghost.${ghostKey}`)} />
             </div>
-            <p role="status" className="min-h-6 text-sm">{drillNote}</p>
-            <p className="text-sm text-bone/70">
-              {t('lanterns.drill.passphrase', { word: DEMO_PASSPHRASE })}
-            </p>
+            {lanterns && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Button variant={step === 'load' ? 'primary' : 'quiet'} className={step === 'load' ? 'shadow-[0_0_24px_rgba(127,224,200,0.45)]' : ''} onClick={() => void loadDrill()}>
+                  {t('lanterns.drill.load')}
+                </Button>
+                <p role="status" className="text-xs text-bone/80 empty:hidden">{drillNote}</p>
+              </div>
+            )}
+          </div>
 
-          </div>
-          <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
-            {(['a', 'b'] as const).map((side) => (
-              <LanternProvider key={side} lantern={lanterns[side]}>
-                <Phone side={side} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === 'a'} />
-              </LanternProvider>
-            ))}
-          </div>
-          <GatewayStrip lanterns={lanterns} gateway={gateway} drill={drill} client={realClient} primary={step === 'signal'} />
-        </>
-      )}
-    </section>
+          {loadError && <p role="alert">{t('lanterns.loadError')}</p>}
+          {!lanterns && !loadError && <p role="status">{t('lanterns.loading')}</p>}
+          {lanterns && (
+            <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-[minmax(0,1fr)_18rem]">
+              <div className="flex flex-col">
+                <Road phase={phase} reduced={reduced} addr={addr} />
+                <div className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-3 @2xl:gap-16 @2xl:px-6">
+                  {(['a', 'b'] as const).map((side) => (
+                    <LanternProvider key={side} lantern={lanterns[side]}>
+                      <Phone
+                        side={side}
+                        address={addr[side]}
+                        phase={phase}
+                        shown={shown}
+                        busy={busy}
+                        onPass={(s) => void pass(s)}
+                        locale={locale}
+                        reduced={reduced}
+                        bothEmpty={bothEmpty}
+                        primary={step === 'pass' && side === 'a'}
+                      />
+                    </LanternProvider>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <GatewayStrip lanterns={lanterns} gateway={gateway} drill={drill} client={realClient} primary={step === 'signal'} />
+                <label htmlFor={drillId} className="flex min-h-12 items-center gap-3 px-1 text-sm">
+                  <input id={drillId} type="checkbox" role="switch" className="size-6 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
+                  <span>{t('lanterns.drillSwitch')}</span>
+                </label>
+                <p className="px-1 text-xs text-bone/75">{t('lanterns.drill.passphrase', { word: DEMO_PASSPHRASE })}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

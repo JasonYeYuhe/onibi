@@ -1,9 +1,5 @@
 {
   "lanterns.title": "ふたつの提灯",
-  "lanterns.intro": "ひとつのタブに2台のスマホ。火を渡すのに通信は使いません。",
-  "lanterns.step1": "1. スマホAで火を灯す。",
-  "lanterns.step2": "2. 「渡す」を押す。",
-  "lanterns.step3": "3. 歩いていくのを見る。",
   "lanterns.ghost.idle": "火を灯して「渡す」を押すと、もう1台へ歩いていきます。",
   "lanterns.ghost.running": "火が闇を渡っています。そのまま待ちましょう。",
   "lanterns.ghost.done": "届きました。逆向きも試せます。伝言板へも送れます。",
@@ -79,5 +75,17 @@
   "lanterns.real.boardUnknown": "上のボタンを押すと、本物の伝言板の中身が見えます。",
   "lanterns.real.openBoard": "伝言板を開く",
   "lanterns.drill.passphrase": "封をした訓練の火は合言葉「{word}」で開きます。わざと公開しています。伝言板の「家族のメッセージ」に入力すると読めて、返信もできます。",
-  "lanterns.ghost.nothing": "先に火を灯すか、「訓練データを読み込む」を押してください。"
+  "lanterns.ghost.nothing": "先に火を灯すか、「訓練データを読み込む」を押してください。",
+  "lanterns.offline": "オフライン・通信なし",
+  "lanterns.write": "書く",
+  "lanterns.write.close": "書く欄を閉じる",
+  "lanterns.node": "ノード番号 {address}",
+  "lanterns.road.hop": "HOP {n}",
+  "lanterns.road.idle": "圏外。道は真っ暗です。",
+  "lanterns.road.leaving": "{from} を出発…",
+  "lanterns.road.running": "渡っています：{total} 個中 {have} 個",
+  "lanterns.road.done": "{to} に着きました。ひとつ先へ。",
+  "lanterns.road.failed": "火は道の途中で消えました。",
+  "lanterns.ghost.load": "「訓練データを読み込む」を押すか、スマホの「書く」を押してください。",
+  "lanterns.ghost.pass": "火はスマホAにあります。「スマホBへ渡す」を押してください。"
 }

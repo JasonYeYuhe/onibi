@@ -12,6 +12,9 @@ export async function openLanterns(page: Page): Promise<void> {
 }
 
 export async function kindle(p: Locator, text: string, passphrase?: string): Promise<void> {
+  // The compose form stays folded until someone taps Write.
+  const write = p.getByRole('button', { name: 'Write', exact: true });
+  if (await write.isVisible()) await write.click();
   await p.getByLabel('Message').fill(text);
   if (passphrase) await p.getByLabel(/passphrase \(optional\)/i).fill(passphrase);
   await p.getByRole('button', { name: 'Kindle', exact: true }).click();

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4173;
+// PORT lets parallel worktrees run their own preview without colliding.
+const PORT = Number(process.env.PORT ?? 4173);
 
 // Serves the production build (run `npm run build` first). Bound to loopback only.
 export default defineConfig({
