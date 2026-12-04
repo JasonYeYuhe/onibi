@@ -30,9 +30,9 @@ You need: two phones (call them A and B, ideally one iPhone with Safari and one 
 ## Test 3: family message and board (needs one phone online)
 
 1. Phone A (airplane mode): Kindle a message with a family passphrase. Pass it to B.
-2. Phone B: open the Lantern screen, then turn airplane mode off. The line under the cards reads "Offline" first. Wait for the sync line: it should read "Delivered 1 flame to the board at <time>". If the board already held other sealed messages it reads "Delivered 1 to the board, picked up N sealed to carry" instead. If it says anything else, note what it says.
+2. Phone B: open the Lantern screen, then turn airplane mode off. The line under the cards reads "Offline" first. Wait for the sync line: on the live site it usually reads "Delivered 1 to the board. Also took N sealed messages for other families, to carry on." (the board already holds sealed messages), and "Delivered 1 flame to the board" only on an empty board. If it says anything else, note what it says.
 3. Laptop: open https://onibi-eta.vercel.app, go to Board, type the same passphrase in "Family passphrase" and press "Look up". Expected: "Opened on this phone: 1" and the message. A wrong passphrase must show "Nothing found. ...".
-4. On the laptop, write a reply under "Reply" and press "Send reply". Expected text: "The board has your reply. It reaches the shelter only when a phone with signal picks it up and carries it in." Phone B syncs (stay online; switching away from the page and back triggers a sync at once) and the line reads "Picked up 1 sealed flame to carry". Then carry it to A by Pass and Catch with both in airplane mode.
+4. On the laptop, write a reply under "Reply" and press "Send reply". Expected text: "The board has your reply. It reaches the shelter only when a phone with signal picks it up and carries it in." Phone B syncs (stay online; switching away from the page and back triggers a sync at once) and the line reads "Also took 1 sealed message for another family, to carry on. Only they can read it." (or the "Also took N" form). Then carry it to A by Pass and Catch with both in airplane mode.
 5. Expected: on A's Lantern, the reply card reads "Sealed message" until you type the passphrase in "Family passphrase (合言葉)" and press "Unlock".
 
 ## Speed and frame size sweep

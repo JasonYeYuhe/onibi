@@ -9,10 +9,10 @@
 | Sat 5 Dec 06:00 | No repository changes after this, to leave an hour of margin. |
 | Sat 5 Dec 07:00 | Hard deadline (Fri 4 Dec 2:00 pm Pacific). No extensions. After it, the repo, the video and all linked material must not change. |
 
-Keep this file true. Tick a box only when the thing has been checked, and say how. Last checked: 2026-12-03 (about 01:30 JST) by a Kiro worker, at commit `96f7878`, from the repo, a fresh clone and the live URL. Unticked items are human items, or not yet verified, or failing.
+Keep this file true. Tick a box only when the thing has been checked, and say how. Last checked: 2026-12-04 (about 14:10 JST) by a Kiro worker, at commit `f0e0eb8`, from the repo, a fresh clone and the live URL. Unticked items are human items, or not yet verified, or failing.
 
 ## Project
-- [x] Working application built with Kiro. Checked 2026-12-03: `npm run typecheck` and `npm run lint` clean, `npm test` 264 passed and 7 skipped; Kiro use is recorded in `docs/kiro-log.md`.
+- [x] Working application built with Kiro. Checked 2026-12-04: `npm run typecheck` and `npm run lint` clean, `npm test` 270 passed and 7 skipped; Kiro use is recorded in `docs/kiro-log.md`.
 - [x] Everything created after 30 October 2026; any pre-existing code disclosed (currently: none). Checked: first commit date is 2026-12-02 (`git log --reverse`). Pre-Kiro drafts (brief, four steering files, README first version, AGENTS.md, LICENSE, .gitignore) are disclosed in the log and README as provenance.
 - [x] Category: Resurrection (stated in README and `.kiro/steering/kiroween.md`)
 
@@ -25,9 +25,9 @@ Keep this file true. Tick a box only when the thing has been checked, and say ho
 - [x] README has the 30-second judge path and a limitations section. Checked: both exist in `README.md`. It still has `TODO(human)` markers (video link, two-phone result, screen-reader test).
 
 ## Application
-- [ ] Public URL works in a private browser window, on desktop and on a phone. Partly checked: `curl` to https://onibi-eta.vercel.app returned HTTP 200, `/sw.js` 200, and `/api/board` returned `{"drillOnly":true,"messages":[...]}` (it holds sealed DRILL messages) on 2026-12-03. A browser and a phone check are human items.
+- [ ] Public URL works in a private browser window, on desktop and on a phone. Partly checked: `curl` to https://onibi-eta.vercel.app returned HTTP 200, `/sw.js` 200, and `/api/board` returned `{"drillOnly":true,"messages":[...]}` (it holds sealed DRILL messages) on 2026-12-03. On 2026-12-04 at 13:55 JST, `npm run smoke:live` passed against the Git deployment of `f0e0eb8` (page, service worker, manifest, WASM, board, pull, upload path). At 13:58 JST a scripted Chromium walk of the judge path (Load drill data, Pass, upload, board, `onibi-demo` lookup, reply) passed in English and Japanese at 1280 and 390 px. A private-window check by a person and a real-phone check are still human items.
 - [ ] Works with the network disabled after first load. Checked in the run of `npm run build && npm run test:e2e`: `tests/e2e/offline.spec.ts` passed. Not yet seen in a real browser with airplane mode (human).
-- [x] Playwright suite fully green. Checked 2026-12-03: 18 of 18 passed. The demo-gateway test had a race (it asserted the board read before the app made it); it now waits with `expect.poll`, and passed 5 of 5 repeated runs.
+- [x] Playwright suite fully green. Checked 2026-12-04: 24 of 24 passed. The demo-gateway test had a race (it asserted the board read before the app made it); it now waits with `expect.poll`, and passed 5 of 5 repeated runs.
 - [ ] Two real phones in airplane mode can exchange messages (human test: `docs/PHONE_TEST.md`). No result exists yet.
 - [x] Simulator runs on a laptop alone. Checked: Two Lanterns e2e (`tests/e2e/two-lanterns.spec.ts`, 5 tests) passed in the run above in Chromium, and the exchange unit tests pass in `npm test`.
 - [ ] Stays online, free, until 29 January 2027 (human: check the Vercel Hobby project and Blob store limits; nothing here can verify the future)

@@ -85,3 +85,19 @@ Entry format: date and time (JST) · Kiro surface (Crew, CLI, IDE, Web) · featu
   - one capture run silently skipped the 390 px shots, because only the last log line was printed.
 - **Live check.** After the rebase merge, Git alone deployed 67210ff. `npm run smoke:live` passed against it. A script walked the judge path on the live site at 1280 and 390 px, in English and Japanese: load, pass, upload, open the board, look up `onibi-demo`, reply. All four runs passed with no page errors. Screenshots are in `~/Downloads/onibi-design/final/`.
 - **Open issue.** After a real upload, Phone A's rows still say "Delivered (simulated)". That label predates this round, and it is no longer true for the real board.
+
+## 2026-12-04 afternoon, three fresh reviewers vs 267 tests
+
+- **13:40 · Crew · three reviewers who had not seen the code, on the live site (3c18918).** A laptop judge with two minutes, a tired person on a small phone in Japanese, and a sceptical engineer checking every claim. At that point all 267 unit and property tests and all 23 e2e tests passed. What the reviewers found that no test did:
+  - The landing page never said what Onibi is or who it is for above the fold.
+  - The Kindle button sat about 1,275 px down on a 360x640 phone.
+  - The board showed each drill notice 4 to 6 times. Every demo run uploads new signed copies, which is correct protocol behaviour but reads as spam.
+  - English drill notices appeared on the Japanese screen.
+  - The family lookup was about 5,400 px down the board page.
+  - A reply read "From Someone" and sat far below the message it answered.
+  - Rows said "Delivered (simulated)" after a real upload.
+  - The upload button kept "Reaching the board…" while the board was read back.
+  - A fresh phone silently took 16 strangers' sealed messages to carry.
+  - In the docs: the e2e count was wrong, and one Devpost line still said "1 failing". The video script quoted an empty-board answer that is no longer true.
+- **Why the tests missed them.** The tests check behaviour against a mocked or empty board. None measured where a button lands on a small screen, what a crowded board looks like, or whether a sentence is still true. Fixed in PR #14 (`f0e0eb8`): the family lookup comes first, identical copies collapse into one card (display only, no server data removed), drill notices in the other language wait behind a button, replies from this phone read "From you", the delivered label tells real from simulated, and the carry wording says whose messages they are. New tests cover the grouping, the script detection, and the Kindle button and board order at 360x640. Board page height at 1280 px went from about 5,400 px to about 2,470 px on the same live data.
+- **Not changed, on purpose.** The carry behaviour of a fresh phone is protocol. It is parked in `/tmp/onibi-rev/parked.md` with a recommendation: show "yours" and "carried for others" counts on Pass.

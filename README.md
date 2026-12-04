@@ -102,13 +102,13 @@ Full description with a worked example: [docs/protocol.md](docs/protocol.md).
 
 ## Tests
 
-Counts, produced on 2026-12-03 at commit `96f7878`:
+Counts, produced on 2026-12-04 at commit `f0e0eb8`:
 
 | Command | Result |
 |---|---|
-| `npm test` (Vitest) | 264 passed, 7 skipped, in 33 test files that ran (34 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
+| `npm test` (Vitest) | 270 passed, 7 skipped, in 34 test files that ran (35 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
 | property tests: `npx vitest run --reporter=json --outputFile=out.json`, counting the passed cases in files named `*.pbt.test.ts` | 9 files, 76 passing test cases (30 of them are the per-kind cases of P15). fast-check runs 100 inputs per property unless a test sets `numRuns`. |
-| `npm run build && npm run test:e2e` (Playwright, Chromium) | 18 tests in 6 files, all passing (2026-12-03). |
+| `npm run build && npm run test:e2e` (Playwright, Chromium) | 24 tests in 6 files, all passing (2026-12-04). |
 | `npm run typecheck`, `npm run lint` | clean |
 | kinds in `src/kinds/registry.ts` | 5: `safe`, `need`, `notice`, `reply`, `roadclosed` |
 | `.kiro/` | 4 custom agents (`protocol-auditor`, `a11y-i18n-reviewer`, `demo-director`, `onibi-builder`), 6 hook files plus the `hooks` block in `onibi-builder.json`, 7 steering files, 3 specs and 5 kind specs plus a template, 45 of 45 spec tasks ticked |
@@ -148,7 +148,7 @@ Read this before relying on Onibi.
 - **Clocks and hops are trusted.** A message dated more than one hour ahead of the receiver's clock is rejected; a phone with a wrong clock can mint messages others see as expired. Hop counts are unsigned and any carrier can set them.
 - **Small messages only.** 360 bytes of text, no media.
 - **Gateway limits are best effort.** Rate limits are held in memory per serverless instance, so they are not a global guarantee. The board has a 5,000 message cap, a 64-entry verify cap per upload, and by default shows only drill messages and notices.
-- **Delivery is never proven by the protocol.** Only a gateway acknowledgement marks a message delivered, and the app says "simulated" in Two Lanterns until a phone really uploads. The sync line on Lantern and Board only appears after a sync that delivered or picked up something, and it says "picked up N sealed flames to carry", never "replies", because every online phone pulls all sealed messages to carry them.
+- **Delivery is never proven by the protocol.** Only a gateway acknowledgement marks a message delivered, and Two Lanterns labels rows "Delivered (simulated)" for the simulated strip and "Delivered to the board (drill)" only after the live board acknowledged them. The sync line on Lantern and Board only appears after a sync that delivered or picked up something, and it says "Also took N sealed messages for other families, to carry on", never "replies", because every online phone pulls all sealed messages to carry them.
 - **Untrusted input.** Messages render as text, never HTML. The app makes no request to third-party origins at runtime; fonts, icons and the WASM decoder are self-hosted. A strict Content-Security-Policy is set in `vercel.json`.
 
 Audits that found real issues are kept in [docs/audits](docs/audits).
@@ -179,7 +179,7 @@ Everything from the specs onward was built in Kiro (Kiro Crew and Kiro CLI). The
 | Property-based testing | The `*.pbt.test.ts` files; results in the log |
 | Message-kind kit | `.kiro/specs/kinds/`, `scripts/scaffold-kind.mjs`, the steering file above |
 | Audits by the agents | [docs/audits/protocol-audit.md](docs/audits/protocol-audit.md), [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md), and [docs/audits/demo-director.md](docs/audits/demo-director.md) (the `demo-director` agent checked the video script against the code and found two false shots; it also made one false claim itself, a commit hash, which was caught and corrected) |
-| Independent review | A worker that had not seen the build reviewed screenshots of the live site; it found five P1 problems that 276 automated tests had not (log: "independent stranger review") |
+| Independent review | A worker that had not seen the build reviewed screenshots of the live site; it found five P1 problems that the 276 automated tests of that day had not (log: "independent stranger review") |
 | Powers | Looked at, none adopted; reasons in [docs/kiro-evidence.md](docs/kiro-evidence.md) |
 
 Provenance: this brief ([docs/BRIEF.md](docs/BRIEF.md)) and the first four steering files were drafted before the Kiro session with another assistant; specs, hooks, agents, MCP configuration and all code are Kiro's.
