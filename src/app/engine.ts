@@ -81,6 +81,7 @@ export async function createLantern(
     kind: m.kind,
     text: m.tag === null ? (m.payload as string) : null,
     sealed: m.tag !== null,
+    familyTag: m.tag === null ? null : Array.from(m.tag, (b) => b.toString(16).padStart(2, '0')).join(''),
     drill: m.drill,
     name: m.name,
     place: m.place,

@@ -59,6 +59,8 @@ export interface LanternItem {
   /** Text for public messages; null when sealed (shown as "sealed"). */
   text: string | null;
   sealed: boolean;
+  /** Hex of the family tag for sealed flames, null for public ones. Read from the message; no passphrase involved. */
+  familyTag: string | null;
   drill: boolean;
   name: string | null;
   place: string | null;

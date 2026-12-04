@@ -102,11 +102,11 @@ Full description with a worked example: [docs/protocol.md](docs/protocol.md).
 
 ## Tests
 
-Counts, produced on 2026-12-05 on the Pass-order fix (PR #18):
+Counts, produced on 2026-12-05 on the family-reply fix (PR #19):
 
 | Command | Result |
 |---|---|
-| `npm test` (Vitest) | 280 passed, 7 skipped, in 35 test files that ran (36 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
+| `npm test` (Vitest) | 284 passed, 7 skipped, in 36 test files that ran (37 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
 | property tests: `npx vitest run --reporter=json --outputFile=out.json`, counting the passed cases in files named `*.pbt.test.ts` | 9 files, 76 passing test cases (30 of them are the per-kind cases of P15). fast-check runs 100 inputs per property unless a test sets `numRuns`. |
 | `npm run build && npm run test:e2e` (Playwright, Chromium) | 24 tests in 6 files, all passing (2026-12-05). |
 | `npm run typecheck`, `npm run lint` | clean |

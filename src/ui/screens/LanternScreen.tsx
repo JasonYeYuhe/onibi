@@ -1,6 +1,6 @@
 import { t } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
-import { useLanternItems } from '../../app/LanternContext';
+import { useLantern, useLanternItems } from '../../app/LanternContext';
 import { hrefFor } from '../../app/router';
 import { useId, useState } from 'react';
 import { installCardSeen, markInstallCardSeen, useInstallMode } from '../../app/install';
@@ -10,27 +10,45 @@ import { Button, ButtonLink } from '../Button';
 import { Ghost } from '../Ghost';
 import { FlameCard } from '../components/FlameCard';
 import type { LanternItem } from '../../app/engine.types';
+import { isForMyFamily, ownFamilyTags, splitLantern } from '../lanternGroups';
 
 /**
  * Sealed flames written elsewhere are carried for other families and cannot be read here. They fold into one row,
- * so a phone that has picked up dozens of them still shows its own flames first. What is carried does not change.
+ * so a phone that has picked up dozens of them still shows its own flames first. A sealed flame whose tag matches a
+ * sealed flame written here (a reply) is this family's: it stays above the fold. What is carried does not change.
  */
-const forOthers = (i: LanternItem) => i.sealed && !i.mine;
-
-function Section({ title, items, now }: { title: string; items: LanternItem[]; now: number }) {
+function Section({ title, items, now, tags }: { title: string; items: LanternItem[]; now: number; tags: ReadonlySet<string> }) {
+  const lantern = useLantern();
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const own = items.filter((i) => !forOthers(i));
-  const others = items.filter(forOthers);
+  // Texts opened on this screen, in memory only. The passphrase itself is not kept.
+  const [openedTexts, setOpenedTexts] = useState<Record<string, string>>({});
+  const { shown: own, others } = splitLantern(items, tags);
+  const openSiblings = async (from: LanternItem, text: string, pass: string) => {
+    const found: Record<string, string> = { [from.id]: text };
+    for (const i of items) {
+      if (i.id === from.id || !i.sealed || i.familyTag !== from.familyTag || openedTexts[i.id] !== undefined) continue;
+      const plain = await lantern.openSealed(i.id, pass);
+      if (plain !== null) found[i.id] = plain;
+    }
+    setOpenedTexts((prev) => ({ ...prev, ...found }));
+  };
+  const card = (i: LanternItem) => (
+    <FlameCard
+      item={i}
+      now={now}
+      forFamily={isForMyFamily(i, tags)}
+      openedText={openedTexts[i.id]}
+      onOpened={(text, pass) => void openSiblings(i, text, pass)}
+    />
+  );
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{title}</h2>
       {own.length > 0 && (
         <ul className="flex flex-col gap-3">
           {own.map((i) => (
-            <li key={i.id}>
-              <FlameCard item={i} now={now} />
-            </li>
+            <li key={i.id}>{card(i)}</li>
           ))}
         </ul>
       )}
@@ -44,9 +62,7 @@ function Section({ title, items, now }: { title: string; items: LanternItem[]; n
           {open && (
             <ul id={listId} className="flex flex-col gap-3">
               {others.map((i) => (
-                <li key={i.id}>
-                  <FlameCard item={i} now={now} />
-                </li>
+                <li key={i.id}>{card(i)}</li>
               ))}
             </ul>
           )}
@@ -69,6 +85,7 @@ export function LanternScreen() {
   const sorted = [...items].sort((a, b) => b.receivedAt - a.receivedAt || b.createdAt - a.createdAt);
   const real = sorted.filter((i) => !i.drill);
   const drill = sorted.filter((i) => i.drill);
+  const tags = ownFamilyTags(items);
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,8 +102,8 @@ export function LanternScreen() {
           <InstallPrompt onDone={hideCard} onDismiss={hideCard} />
         </Card>
       )}
-      {real.length > 0 && <Section title={t('lantern.section.real')} items={real} now={now} />}
-      {drill.length > 0 && <Section title={t('lantern.section.drill')} items={drill} now={now} />}
+      {real.length > 0 && <Section title={t('lantern.section.real')} items={real} now={now} tags={tags} />}
+      {drill.length > 0 && <Section title={t('lantern.section.drill')} items={drill} now={now} tags={tags} />}
     </div>
   );
 }
