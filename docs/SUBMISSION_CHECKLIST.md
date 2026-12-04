@@ -12,7 +12,7 @@
 Keep this file true. Tick a box only when the thing has been checked, and say how. Last checked: 2026-12-04 (about 14:10 JST) by a Kiro worker, at commit `6a618bd`, from the repo, a fresh clone and the live URL. Unticked items are human items, or not yet verified, or failing.
 
 ## Project
-- [x] Working application built with Kiro. Checked 2026-12-04: `npm run typecheck` and `npm run lint` clean, `npm test` 270 passed and 7 skipped (280 passed and 7 skipped on 2026-12-05 after the Pass-order fix, PR #18); Kiro use is recorded in `docs/kiro-log.md`.
+- [x] Working application built with Kiro. Checked 2026-12-04: `npm run typecheck` and `npm run lint` clean, `npm test` 270 passed and 7 skipped (280 passed and 7 skipped on 2026-12-05 after the Pass-order fix, PR #18; 284 passed and 7 skipped after the family-reply fix, PR #19); Kiro use is recorded in `docs/kiro-log.md`.
 - [x] Everything created after 30 October 2026; any pre-existing code disclosed (currently: none). Checked: first commit date is 2026-12-02 (`git log --reverse`). Pre-Kiro drafts (brief, four steering files, README first version, AGENTS.md, LICENSE, .gitignore) are disclosed in the log and README as provenance.
 - [x] Category: Resurrection (stated in README and `.kiro/steering/kiroween.md`)
 

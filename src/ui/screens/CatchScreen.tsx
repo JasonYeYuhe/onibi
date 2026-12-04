@@ -4,6 +4,7 @@ import { useLocale } from '../../app/useLocale';
 import { hrefFor } from '../../app/router';
 import { useLantern } from '../../app/LanternContext';
 import type { LanternItem, ReceivedSummary } from '../../app/engine.types';
+import { familyFirst, isForMyFamily, ownFamilyTags } from '../lanternGroups';
 import { kindById } from '../../kinds/registry';
 import { Button, ButtonLink } from '../Button';
 import { Card } from '../Card';
@@ -24,7 +25,7 @@ const fresh: Phase = { name: 'scanning', have: 0, total: 0, notice: null };
 /** The camera sees the same frame about 8 times a second; the screen redraws at most this often. */
 const UI_UPDATE_MS = 250;
 
-function ReceivedRow({ item }: { item: LanternItem }) {
+function ReceivedRow({ item, forFamily }: { item: LanternItem; forFamily: boolean }) {
   const locale = useLocale();
   const def = kindById(item.kind);
   return (
@@ -38,6 +39,7 @@ function ReceivedRow({ item }: { item: LanternItem }) {
         <p className="font-semibold">
           {def ? def.strings[locale].label : item.kind}
           {item.drill && <span className="ml-2 rounded border border-bone/60 px-2 py-0.5 font-mono text-xs">{t('catch.item.drill')}</span>}
+          {forFamily && <span className="ml-2 rounded border border-fire/70 px-2 py-0.5 text-xs">{t('lantern.forFamily')}</span>}
         </p>
         <p className="break-words">{item.sealed || item.text === null ? t('catch.item.sealed') : item.text}</p>
         <p className="font-mono text-sm text-bone/70">{item.hops === 1 ? t('catch.item.hops.one') : t('catch.item.hops', { hops: item.hops })}</p>
@@ -122,6 +124,7 @@ export function CatchScreen() {
 
   if (phase.name === 'done') {
     const { added, known, rejected } = phase.received;
+    const tags = ownFamilyTags(lantern.items());
     return (
       <div className="flex flex-col gap-6">
         <h1 ref={focusHeading} className="text-2xl font-semibold">
@@ -136,8 +139,8 @@ export function CatchScreen() {
           </p>
           {added.length > 0 && (
             <ul className="flex flex-col gap-2">
-              {added.map((i) => (
-                <ReceivedRow key={i.id} item={i} />
+              {familyFirst(added, tags).map((i) => (
+                <ReceivedRow key={i.id} item={i} forFamily={isForMyFamily(i, tags)} />
               ))}
             </ul>
           )}

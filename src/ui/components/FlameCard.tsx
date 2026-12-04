@@ -19,8 +19,8 @@ function phrase(p: { key: string; n: number }): string {
   return t(p.key, { n: p.n });
 }
 
-/** Passphrase form for a sealed flame. Calls `onOpened` with the plaintext when the passphrase fits. */
-export function SealedUnlock({ id, onOpened }: { id: string; onOpened: (text: string) => void }) {
+/** Passphrase form for a sealed flame. Calls `onOpened` with the plaintext (and the passphrase, for cards with the same tag). */
+export function SealedUnlock({ id, onOpened }: { id: string; onOpened: (text: string, passphrase: string) => void }) {
   const lantern = useLantern();
   const inputId = useId();
   const [pass, setPass] = useState('');
@@ -35,7 +35,7 @@ export function SealedUnlock({ id, onOpened }: { id: string; onOpened: (text: st
     try {
       const text = await lantern.openSealed(id, pass);
       if (text === null) setWrong(true);
-      else onOpened(text);
+      else onOpened(text, pass);
     } finally {
       setBusy(false);
     }
@@ -66,14 +66,28 @@ export function SealedUnlock({ id, onOpened }: { id: string; onOpened: (text: st
   );
 }
 
-export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
+export function FlameCard({
+  item,
+  now,
+  forFamily = false,
+  openedText,
+  onOpened,
+}: {
+  item: LanternItem;
+  now: number;
+  /** Sealed with the same family tag as a sealed flame written here. */
+  forFamily?: boolean;
+  /** Plaintext opened elsewhere on the screen with the same passphrase. Kept in memory only. */
+  openedText?: string;
+  onOpened?: (text: string, passphrase: string) => void;
+}) {
   useLocale();
   const kind = kindById(item.kind);
   const loc = getLocale();
   const label = kind ? kind.strings[loc].label : item.kind;
   const urgent = item.kind === 'need';
   const [opened, setOpened] = useState<string | null>(null);
-  const text = item.sealed ? opened : item.text;
+  const text = item.sealed ? (opened ?? openedText ?? null) : item.text;
 
   return (
     <article
@@ -87,6 +101,9 @@ export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
           <span className="rounded border border-bone/60 px-2 py-0.5 font-mono text-xs">{t('lantern.drill.badge')}</span>
         )}
         {item.mine && <span className="rounded border border-bone/40 px-2 py-0.5 text-xs">{t('lantern.mine')}</span>}
+        {forFamily && (
+          <span className="rounded border border-fire/70 px-2 py-0.5 text-xs font-semibold">{t('lantern.forFamily')}</span>
+        )}
       </header>
 
       {text !== null ? (
@@ -94,7 +111,13 @@ export function FlameCard({ item, now }: { item: LanternItem; now: number }) {
       ) : (
         <div className="flex flex-col gap-2">
           <p className="font-semibold">{t('lantern.sealed')}</p>
-          <SealedUnlock id={item.id} onOpened={setOpened} />
+          <SealedUnlock
+            id={item.id}
+            onOpened={(plain, pass) => {
+              setOpened(plain);
+              onOpened?.(plain, pass);
+            }}
+          />
         </div>
       )}
 
