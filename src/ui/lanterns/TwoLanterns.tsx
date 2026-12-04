@@ -110,7 +110,8 @@ function KindIcon({ path, kind }: { path: string; kind: string }) {
   );
 }
 
-function ItemRow({ item, locale, fresh, real }: { item: LanternItem; locale: Locale; fresh: boolean; real: boolean }) {
+/** `pulled`: the row came off the board by a sync, so it is on the board, neither simulated nor delivered from here. */
+function ItemRow({ item, locale, fresh, real, pulled = false }: { item: LanternItem; locale: Locale; fresh: boolean; real: boolean; pulled?: boolean }) {
   const kind = kindById(item.kind);
   const [opened, setOpened] = useState<string | null>(null);
   const text = item.sealed ? opened : item.text;
@@ -127,7 +128,7 @@ function ItemRow({ item, locale, fresh, real }: { item: LanternItem; locale: Loc
           {/* On a narrow phone the line keeps what changes in a pass (new, hops); the rest stays for screen readers. */}
           <span className="max-sm:sr-only">{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
           <span>{tn('lanterns.list.hops', item.hops)}</span>
-          <span className="max-sm:sr-only">{item.delivered ? t(real ? 'lanterns.list.deliveredReal' : 'lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
+          <span className="max-sm:sr-only">{pulled ? t('lantern.delivered') : item.delivered ? t(real ? 'lanterns.list.deliveredReal' : 'lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
         </p>
       </div>
     </li>
@@ -339,7 +340,7 @@ function Phone({
               {showCarried && (
                 <ul id={carriedId} className="flex flex-col gap-2">
                   {listed.filter(fromBoard).map((i) => (
-                    <ItemRow key={i.id} item={i} locale={locale} fresh={false} real={false} />
+                    <ItemRow key={i.id} item={i} locale={locale} fresh={false} real={false} pulled />
                   ))}
                 </ul>
               )}
@@ -477,7 +478,11 @@ function RealBody({
     setRunning(side);
     try {
       const lantern = lanterns[side];
-      const before = new Set(lantern.items().filter((i) => i.delivered).map((i) => i.id));
+      const held = lantern.items();
+      const before = new Set(held.filter((i) => i.delivered).map((i) => i.id));
+      // Pulled messages count as delivered too (they are on the board); only flames this phone held before the
+      // sync can be ones it just delivered.
+      const heldIds = new Set(held.map((i) => i.id));
       const s = await syncLantern(lantern, client);
       if (s.state === 'offline' || (s.state === 'error' && s.error.kind !== 'http')) {
         onUnreachable(true);
@@ -487,7 +492,7 @@ function RealBody({
       onUnreachable(false);
       const m = syncMessage(s);
       setStatus(t(m.key, m.vars));
-      onBoard(lantern.items().filter((i) => i.delivered && !before.has(i.id)).map((i) => i.id));
+      onBoard(lantern.items().filter((i) => i.delivered && !before.has(i.id) && heldIds.has(i.id)).map((i) => i.id));
       // The upload is done: free the buttons now. Reading the board back can take a moment on a full board.
       setRunning(null);
       setSynced(true);

@@ -73,13 +73,18 @@ await check('bundle reachable', '/api/bundle', ({ status, headers }) =>
 }
 
 console.log(`Smoke check of ${base} at ${new Date().toISOString()}`);
-// Which commit is live? Best effort (needs the vercel CLI signed in); never fails the check.
+// Which commit is live? Best effort (needs the vercel CLI signed in and .vercel/project.json); never fails the check.
+// Filtered by this project's id: the account holds other projects, and an unfiltered list can name their commit.
 try {
   const { execFileSync } = await import('node:child_process');
-  const out = execFileSync('npx', ['--no-install', 'vercel', 'api', '/v6/deployments?limit=20&target=production&state=READY'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const { readFileSync } = await import('node:fs');
+  const { projectId } = JSON.parse(readFileSync(new URL('../.vercel/project.json', import.meta.url), 'utf8'));
+  if (typeof projectId !== 'string' || !/^prj_\w+$/.test(projectId)) throw new Error('no project id');
+  const out = execFileSync('npx', ['--no-install', 'vercel', 'api', `/v6/deployments?projectId=${projectId}&limit=1&target=production&state=READY`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   const d = JSON.parse(out).deployments[0];
-  console.log(`Newest ready production deployment: ${d.meta?.githubCommitSha?.slice(0, 7) ?? '(no git commit, CLI upload)'} source=${d.source} created ${new Date(d.created).toISOString()}`);
-} catch { console.log('Newest production deployment: unknown (vercel CLI not available or not signed in)'); }
+  if (!d) throw new Error('none');
+  console.log(`Newest ready production deployment of ${d.name}: ${d.meta?.githubCommitSha?.slice(0, 7) ?? '(no git commit, CLI upload)'} source=${d.source} created ${new Date(d.created).toISOString()}`);
+} catch { console.log('Newest production deployment: unknown (vercel CLI, sign-in or .vercel/project.json not available)'); }
 for (const r of results) console.log(r);
 if (failed) {
   console.error(`${failed} check(s) failed.`);
