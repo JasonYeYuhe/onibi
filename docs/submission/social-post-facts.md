@@ -5,7 +5,7 @@ Rules from docs/SUBMISSION_CHECKLIST.md: the public post must start with `#Kirow
 ## Links
 - App: https://onibi-eta.vercel.app
 - Repository: https://github.com/JasonYeYuhe/onibi (MIT)
-- Video: `TODO(human)`
+- Video (2:16): https://youtu.be/5bpZeBeQWF0
 
 ## Product facts
 - Pitch line: "When the network dies, the messages walk."
@@ -31,8 +31,7 @@ Rules from docs/SUBMISSION_CHECKLIST.md: the public post must start with `#Kirow
 - Kiro surfaces used: Crew and CLI. Not used: IDE, Web.
 - About 135 credits spent by Crew workers, as in the log's "Credits so far" line, counted part-way through the build. Later rounds are not counted and the lead's own usage is not visible.
 - Repository history starts 2026-12-02; the live board holds only DRILL notices and sealed messages.
-- Not done yet: a real two-phone test.
+- Not done: a test with two physical phones. Done instead (5 December, 02:05-02:18 JST): an emulated run on the live site with two browser profiles and a recorded, shaken, blurred camera feed; the scanner read the code 1.8 s after the camera started, and a 25-message pass of 10 frames was caught in 3.3 s.
 
 ## Hashtags and handles
 - Required first token: `#KiroweenHackathon26`.
-- `TODO(human)`: any other tags or handles you choose.

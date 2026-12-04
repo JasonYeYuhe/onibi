@@ -1,6 +1,6 @@
 # Two-phone test (for Jason)
 
-Goal: show that two real phones in airplane mode can pass a message, and find the frame size and speed that work. QR codes are read by a phone camera, and tests so far used perfect pixels only (`.kiro/specs/pwa/design.md`), so this test decides the defaults (now "Code size" 480 bytes and "Animated Pass speed" 4 frames per second). No result exists yet; this is the open human test. Allow 30 minutes.
+Goal: show that two real phones in airplane mode can pass a message, and find the frame size and speed that work. QR codes are read by a phone camera, and tests so far used perfect pixels only (`.kiro/specs/pwa/design.md`), so this test decides the defaults (now "Code size" 480 bytes and "Animated Pass speed" 4 frames per second). No result with two physical phones exists: the test was not run before the deadline, and its result is still open. An emulated two-browser run on 5 December 2026 is recorded in `docs/kiro-log.md`; it is not a camera-to-camera result. Allow 30 minutes.
 
 You need: two phones (call them A and B, ideally one iPhone with Safari and one Android with Chrome), a laptop for the board, a room with normal light and one with dim light.
 
