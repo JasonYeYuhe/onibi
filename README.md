@@ -102,7 +102,7 @@ Full description with a worked example: [docs/protocol.md](docs/protocol.md).
 
 ## Tests
 
-Counts, produced on 2026-12-04 at commit `f0e0eb8`:
+Counts, produced on 2026-12-04 at commit `6a618bd`:
 
 | Command | Result |
 |---|---|

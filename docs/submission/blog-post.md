@@ -6,7 +6,7 @@ Voice note: this draft is in a neutral builder voice. Places marked `TODO(human)
 
 ## The problem
 
-After a major earthquake the mobile network can be down for days. People still move: volunteers, drivers, neighbours walking between shelters. Japan's official tools for this moment (the 171 message dial, web171, carrier message boards) need a working network at the sender's end. `TODO(human)`: add one or two figures after re-reading the source named in docs/BRIEF.md section 2; do not copy numbers from this draft.
+After a major earthquake the mobile network can be down for days. People still move: volunteers, drivers, neighbours walking between shelters. Japan's official tools for this moment (the 171 message dial, web171, carrier message boards) need a working network at the sender's end. In the 2024 Noto Peninsula earthquake, up to 839 mobile base stations were reported down, 799 of them in Ishikawa Prefecture (as of 3 January 2024; Ministry of Internal Affairs and Communications, White Paper on Information and Communications 2024).
 
 ## The dead technology
 

@@ -10,7 +10,7 @@ When the network dies, the messages walk.
 
 After a big earthquake the mobile network can be down for days, and Japan's official message tools (the 171 dial, web171, carrier message boards) all need a working network at the sender's end. People still move between shelters and towns, but nothing lets them carry each other's messages.
 
-`TODO(human)`: re-read the Noto earthquake figures at the source named in docs/BRIEF.md section 2 before adding any number here.
+In the 2024 Noto Peninsula earthquake, up to 839 mobile base stations were reported down, 799 of them in Ishikawa Prefecture (as of 3 January 2024; Ministry of Internal Affairs and Communications, White Paper on Information and Communications 2024).
 
 ## Inspiration
 
@@ -59,7 +59,7 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 ## Accomplishments
 
 - A complete loop in one app: kindle, pass, catch, carry, deliver, look up, reply.
-- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-04 at `f0e0eb8`: 270 passed, 7 skipped (Blob tests that need a token), plus 24 Playwright tests, all passing.
+- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-04 at `6a618bd`: 270 passed, 7 skipped (Blob tests that need a token), plus 24 Playwright tests, all passing.
 - Two Lanterns: two virtual phones in one tab that pass messages through real QR pixels and the production decoder, so a judge needs only a laptop.
 - Two Lanterns can also upload its DRILL flames to the real gateway and open the real board, and a public demo passphrase (`onibi-demo`) opens a sealed drill flame there, so a judge can try the whole loop (write, pass, deliver, look up, reply on the board; the reply's walk back to a phone needs real phones) without a second phone.
 - Honest by design: an independent review found a sync line that called pulled sealed messages "replies"; the wording now says "picked up N sealed flames to carry".

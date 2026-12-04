@@ -18,7 +18,7 @@ Rules from docs/SUBMISSION_CHECKLIST.md: the public post must start with `#Kirow
 - English and Japanese.
 - Limits: 360 bytes of text per message, frame at most 640 bytes, QR version 19 (93 modules) for a maximum frame.
 
-## Build facts (as of 2026-12-04, commit `f0e0eb8`)
+## Build facts (as of 2026-12-04, commit `6a618bd`)
 - `npm test`: 270 passed, 7 skipped (Blob tests that need a token), 34 test files ran.
 - 15 numbered correctness properties tested with fast-check (P1 to P15), in 9 `*.pbt.test.ts` files with 76 passing cases; 24 Playwright tests, all passing.
 - 5 message kinds (`safe`, `need`, `notice`, `reply`, `roadclosed`); `roadclosed` was added through the kind kit.
