@@ -2,7 +2,7 @@
 
 *This post was written for the Kiroween 2026 hackathon (category: Resurrection).*
 
-Voice note: this draft is in a neutral builder voice. Places marked `TODO(human)` need Jason's own words, and the post must be published on a third-party platform before the deadline (Saturday 5 December 2026, 07:00 JST) to count for the blog bonus. Every Kiro claim below is backed by `docs/kiro-log.md`.
+Voice note: this draft is in a neutral builder voice. The post must be published on a third-party platform before the deadline (Saturday 5 December 2026, 07:00 JST) to count for the blog bonus. Every Kiro claim below is backed by `docs/kiro-log.md`.
 
 ## The problem
 
@@ -13,8 +13,6 @@ After a major earthquake the mobile network can be down for days. People still m
 FidoNet (1984) was a network of bulletin-board systems. A node stored mail and passed it to the next node whenever the two happened to connect. Nobody ran a central server. Onibi (鬼火, "ghost fire") brings that shape back: a phone is a node, a person walking is the link, and an animated QR code is the modem.
 
 A message is a flame. You write it on your phone with no signal, and your phone signs it. You show a QR code and another phone scans it. That phone now carries your flame along with others. The first carrier who reaches signal uploads everything to a public board, where family can look it up and reply. The reply walks back the same way.
-
-`TODO(human)`: a personal line on why this problem, for example a memory of a quake or a blackout.
 
 ## What got built
 
@@ -38,12 +36,12 @@ Two Lanterns puts two virtual phones in one browser tab. The frames are drawn as
 - **Crew and CLI.** Parallel Crew workers built the areas at once from written briefs; the CLI finished one small steering-driven task, adding a message kind, in 36 seconds.
 - **Powers.** Looked at, none adopted, with reasons.
 
-It did not all work. The IDE and Kiro Web were not used. The sandbox refused a project MCP file. A host guard blocked commands whose text merely contained a publish command. `TODO(human)`: what surprised you most, and whether the spec-driven parts or the vibe-coded Ghost and Flame felt better to work on.
+It did not all work. The IDE and Kiro Web were not used. The sandbox refused a project MCP file. A host guard blocked commands whose text merely contained a publish command.
 
-## What the two-phone test showed
+## The two-phone test
 
-`TODO(human)`: fill in after the real test (docs/PHONE_TEST.md): which frame size and speed worked, what failed, what you changed.
+No test with two physical phones was run before the deadline. An emulated run was done instead on 5 December 2026, 02:05-02:18 JST, on the live site with Playwright Chromium: two browser profiles at 390x844 with the network off; Phone B's camera was fed a 1280x720 recording of Phone A's screen with a tilt of about 3 degrees, hand shake, blur and noise. The app's scanner read A's static code 1.8 s after the camera started; B delivered it; a third browser looked it up with the passphrase and replied; B pulled the reply and passed 25 messages in a loop of 10 frames, and A, still offline, caught all of them in 3.3 s and opened the reply. This is emulation, not two real cameras. The checklist for the real test is in `docs/PHONE_TEST.md`; its result is still open.
 
 ## Try it
 
-https://onibi-eta.vercel.app · code and write-up: https://github.com/JasonYeYuhe/onibi · video `TODO(human)`.
+https://onibi-eta.vercel.app · code and write-up: https://github.com/JasonYeYuhe/onibi · video https://youtu.be/5bpZeBeQWF0.

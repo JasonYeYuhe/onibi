@@ -1,6 +1,6 @@
 # Onibi 鬼火: Devpost description
 
-Category: Resurrection. Links: app https://onibi-eta.vercel.app · repository https://github.com/JasonYeYuhe/onibi · video `TODO(human)`.
+Category: Resurrection. Links: app https://onibi-eta.vercel.app · repository https://github.com/JasonYeYuhe/onibi · video https://youtu.be/5bpZeBeQWF0 (2:16).
 
 ## Tagline
 
@@ -51,7 +51,7 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 
 ## Challenges
 
-- Phones reading phones: perfect-pixel tests do not predict a real camera. The QR path was measured on the production decoder (a 640-byte frame is QR version 19, 93 modules; modules below 3 px fail under blur); real-phone tuning is a human test. `TODO(human)`: add the result of the two-phone test.
+- Phones reading phones: perfect-pixel tests do not predict a real camera. The QR path was measured on the production decoder (a 640-byte frame is QR version 19, 93 modules; modules below 3 px fail under blur); real-phone tuning is a human test. No test with two physical phones was run before the deadline. An emulated run was done instead on 5 December 2026, 02:05-02:18 JST, on the live site with Playwright Chromium: two browser profiles at 390x844 with the network off; Phone B's camera was fed a 1280x720 recording of Phone A's screen with a tilt of about 3 degrees, hand shake, blur and noise. The app's scanner read A's static code 1.8 s after the camera started; B delivered it; a third browser looked it up with the passphrase and replied; B pulled the reply and passed 25 messages in a loop of 10 frames, and A, still offline, caught all of them in 3.3 s and opened the reply. This is emulation, not two real cameras.
 - Offline means the WASM decoder must be self-hosted and precached. An end-to-end test runs with the network off.
 - Honest security: signatures prove same-device authorship, not identity, and family messages rest on a passphrase alone. The README says so.
 - The two hook formats: the repo's `.kiro/hooks` files did not fire under Kiro CLI, so CLI-format hooks were added to the agent definition.

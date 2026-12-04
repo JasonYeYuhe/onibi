@@ -59,7 +59,7 @@ The RISKY shots depend on these:
 - **Live gateway:** Shots 3c to 3e need it. The sync line only reads "Delivered 1 flame" if no other sealed messages are on the board, so use a fresh passphrase.
 - **Phone clocks:** A phone clock ahead of the server is rejected as `lifetime`, so use automatic time.
 - **Shot 3e wait:** The reply arrives on the next sync, not by push. Switching away from the page and back triggers one at once.
-- **Shot 4d:** `TODO(human)`: screen-record the Crew board.
+- **Shot 4d:** needs a screen recording of the Crew board.
 
 I also added the fresh-passphrase and automatic-time conditions to the "Must be true before filming" checklist.
 ```

@@ -55,7 +55,7 @@ Spec-driven: three specs under `.kiro/specs/` (`core-protocol`, `pwa`, `gateway-
 Seven files in `.kiro/steering/`. Always on: `product.md`, `tech.md`, `structure.md`, `kiroween.md`. File-scoped: `design-language.md` (matches `src/ui/**`) and `protocol-invariants.md` (matches `src/core/**`). Manual: `add-a-message-kind.md`. (log: 2026-12-02 23:00, "steering"; 23:18)
 
 - The steering file for adding a kind was followed by the CLI agent to produce a whole kind (spec, kind file, registry, log entry) in 36 seconds. (evidence: 2026-12-02 23:51)
-- Not shown in the log: a before/after of a response that steering fixed. We do not claim one, because the log has no measured example. `TODO(human)`: add one if you saw it.
+- Not shown in the log: a before/after of a response that steering fixed. We do not claim one, because the log has no measured example.
 
 ## MCP
 

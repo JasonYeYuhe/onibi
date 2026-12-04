@@ -9,7 +9,7 @@ It resurrects FidoNet-style store-and-forward networking (1984) for disaster res
 Built with [Kiro](https://kiro.dev) for Kiroween 2026, in the Resurrection category. Licence: MIT.
 
 - Live app: https://onibi-eta.vercel.app
-- Video: `TODO(human)` add the YouTube link after upload
+- Video (2:16): https://youtu.be/5bpZeBeQWF0
 - Repository: https://github.com/JasonYeYuhe/onibi
 
 ## Try it in 30 seconds (for judges)
@@ -20,7 +20,7 @@ Built with [Kiro](https://kiro.dev) for Kiroween 2026, in the Resurrection categ
    3. Press "Phone A reaches signal: upload to the real board". This sends the DRILL flames to the live gateway, which verifies every signature. Only DRILL flames are ever sent from the demo.
    4. Press "Open the board" and, in the Family messages box, type `onibi-demo` and press "Look up". The sealed drill flame opens on your device; you can reply from there.
 2. **The board.** The Board screen (Dengonban) shows public notices by place. For a family message, the passphrase (合言葉) derives the lookup tag on your device and the message is decrypted locally; the server only holds ciphertext. A reply goes back to the board and reaches a shelter only when a phone with signal picks it up and carries it in.
-3. **Two phones.** Open the same URL on two phones while online (once), switch both to airplane mode, then use Pass on one and Catch on the other. Step-by-step checklist: [docs/PHONE_TEST.md](docs/PHONE_TEST.md). On iPhone, use Safari. `TODO(human)`: add the result of the real two-phone test here; no two-phone result exists yet.
+3. **Two phones.** Open the same URL on two phones while online (once), switch both to airplane mode, then use Pass on one and Catch on the other. Step-by-step checklist: [docs/PHONE_TEST.md](docs/PHONE_TEST.md). On iPhone, use Safari. The result with two physical phones is still open: no such test was run before the deadline. An emulated two-browser run with a recorded, shaken and blurred camera feed passed (see "Security model and limitations").
 
 Also in the app:
 
@@ -138,7 +138,7 @@ Counts, produced on 2026-12-05 on the family-reply fix (PR #19):
 
 Read this before relying on Onibi.
 
-- **No real-phone camera result yet.** The QR path is proven with perfect and blurred pixels through the production decoder, not with two phones. The frame sizes and speeds are therefore defaults to be tuned, which is what the Settings controls and [docs/PHONE_TEST.md](docs/PHONE_TEST.md) are for. `TODO(human)`: replace this line with the measured result.
+- **No real-phone camera result yet.** The QR path is proven with perfect and blurred pixels through the production decoder, not with two phones. The frame sizes and speeds are therefore defaults to be tuned, which is what the Settings controls and [docs/PHONE_TEST.md](docs/PHONE_TEST.md) are for. No test with two physical phones was run before the deadline. An emulated run was done instead on 5 December 2026, 02:05-02:18 JST, on the live site with Playwright Chromium: two browser profiles at 390x844 with the network off; Phone B's camera was fed a 1280x720 recording of Phone A's screen with a tilt of about 3 degrees, hand shake, blur and noise. The app's scanner read A's static code 1.8 s after the camera started; B delivered it; a third browser looked it up with the passphrase and replied; B pulled the reply and passed 25 messages in a loop of 10 frames, and A, still offline, caught all of them in 3.3 s and opened the reply. This is emulation, not two real cameras.
 - **One online visit first.** The page must have been opened once while online; after that it works offline. Browsers can evict an unused page's offline cache. This is a preparedness tool (hence Drill mode), not something to discover during a blackout.
 - **Signatures prove the same device wrote a message, not who a person is.** There is no identity verification. Anyone can type any name.
 - **Family messages are protected by the passphrase alone.** Anyone who knows it can read them. The server and carriers only see a tag and ciphertext.
@@ -155,7 +155,7 @@ Audits that found real issues are kept in [docs/audits](docs/audits).
 
 ## Accessibility
 
-Targets are at least 48 px by design (an end-to-end test enforces 44 px), controls are native buttons and links, colour never carries meaning alone, motion stops under `prefers-reduced-motion`, and the page language follows the locale. A read-only review agent produced [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md) and each finding was resolved as fixed, won't fix, or false positive. The animated QR can flash several times a second; its speed is adjustable in Settings. Not tested with a real screen reader: `TODO(human)` if time allows.
+Targets are at least 48 px by design (an end-to-end test enforces 44 px), controls are native buttons and links, colour never carries meaning alone, motion stops under `prefers-reduced-motion`, and the page language follows the locale. A read-only review agent produced [docs/audits/a11y-i18n-review.md](docs/audits/a11y-i18n-review.md) and each finding was resolved as fixed, won't fix, or false positive. The animated QR can flash several times a second; its speed is adjustable in Settings. Not tested with a real screen reader.
 
 ## Languages
 
