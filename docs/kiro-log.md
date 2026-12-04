@@ -101,3 +101,19 @@ Entry format: date and time (JST) · Kiro surface (Crew, CLI, IDE, Web) · featu
   - In the docs: the e2e count was wrong, and one Devpost line still said "1 failing". The video script quoted an empty-board answer that is no longer true.
 - **Why the tests missed them.** The tests check behaviour against a mocked or empty board. None measured where a button lands on a small screen, what a crowded board looks like, or whether a sentence is still true. Fixed in PR #14 (`f0e0eb8`): the family lookup comes first, identical copies collapse into one card (display only, no server data removed), drill notices in the other language wait behind a button, replies from this phone read "From you", the delivered label tells real from simulated, and the carry wording says whose messages they are. New tests cover the grouping, the script detection, and the Kindle button and board order at 360x640. Board page height at 1280 px went from about 5,400 px to about 2,470 px on the same live data.
 - **Not changed, on purpose.** The carry behaviour of a fresh phone is protocol. It is parked in `/tmp/onibi-rev/parked.md` with a recommendation: show "yours" and "carried for others" counts on Pass.
+
+## 2026-12-04 afternoon, second review round
+
+- **14:10-14:40 · Crew · three new reviewers on 4271308.**
+  - The judge passed the demo in about 60 to 75 s, then flagged that the board was still a flat list, that a reply was not tied to its message, that the mobile upload button was about 1,870 px down, and that Phone A showed 24 flames after 5 were loaded.
+  - The shelter reviewer found the Lantern page about 13,000 px long, made of strangers' sealed messages, each with its own passphrase box.
+  - The engineer found every number in the docs true. The project's own secret scanner failed on a clean checkout: the committed `api/*.js` bundles hold a parser's bare `-----BEGIN PRIVATE KEY-----` string, and the scanner matched the header alone.
+- **Fixed in PR #16 (`6a618bd`).** No change to what is pulled, carried or passed.
+  - Replies open inside the message they answer and are shown threaded under it.
+  - Family results are newest first, with copies grouped. Drill copies in the other language fold away.
+  - The Lantern screen and Two Lanterns fold sealed messages carried for others into one summary row. In Two Lanterns these are flames neither written on the phone nor caught by a pass, so the fold holds even while a sync is still running.
+  - On narrow screens the Load row turns into a jump to the signal step.
+  - The scanner now needs a key body after the header. A test PEM is still caught.
+- **A mistake of mine, caught by measuring.** The first version decided what came off the board from the ids a sync added. During the sync, the pulled messages showed for a moment, and the home page measured 8,335 px. A script that logs page heights caught it, not a test. The second cause was the strip's board preview, which listed every notice; it now shows four grouped rows.
+- **One e2e flake.** One run of the Two Lanterns and demo-gateway specs (13 tests) had one viewport failure. The next 104 runs of those tests passed, and so did the full suite (24 of 24).
+- **Pass items.** These are parked, not fixed: 17 items in 7 frames on a fresh phone, and the QR below the fold at 360x640.
