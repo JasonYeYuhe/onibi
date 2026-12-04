@@ -26,6 +26,8 @@ export function AppShell({ syncSlot = null }: { syncSlot?: ReactNode } = {}): Re
       first.current = false;
       return;
     }
+    // A new screen starts at its top, not at the old screen's scroll position.
+    window.scrollTo({ top: 0 });
     focusHeading(document.querySelector<HTMLElement>('#main h1'));
   }, [route]);
 

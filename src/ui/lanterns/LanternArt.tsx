@@ -1,6 +1,7 @@
 // The lantern drawn at the top of each phone, the road between the two lanterns, and the flame that walks it.
 // All decorative: every state they show is also said in text next to them.
 import { forwardRef, useEffect, useRef, useState, type RefObject } from 'react';
+import { t } from '../../i18n';
 import { MIN_TOTAL_MS } from './pacing';
 import { other, type Phase, type Side } from './phase';
 
@@ -217,7 +218,7 @@ export function Road({
       <div ref={badge} className="pointer-events-none absolute left-0 top-0 z-10">
         <span key={hops} className={`block whitespace-nowrap rounded-md border bg-night px-2 font-mono text-xs leading-6 ${hops > 0 ? 'onibi-tick border-fire text-fire' : 'border-bone/40 text-bone/80'}`}>
           <span className="sr-only">{label}</span>
-          <span aria-hidden="true">HOP {hops}</span>
+          <span aria-hidden="true">{t('lanterns.road.badge', { n: hops })}</span>
         </span>
       </div>
       {flight && (

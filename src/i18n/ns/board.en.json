@@ -40,5 +40,12 @@
   "board.copies": "same message {n} times",
   "board.family.drillHint": "Practice: the drill passphrase is \"{word}\".",
   "board.otherLang.show": "Show {n} more drill notices in the other language",
-  "board.otherLang.hide": "Hide notices in the other language"
+  "board.otherLang.hide": "Hide notices in the other language",
+  "board.reply.to": "Reply to this",
+  "board.reply.cancel": "Cancel",
+  "board.reply.quote": "Replying to: {kind}, from {name}",
+  "board.reply.yours": "Your reply",
+  "board.otherLang.showFamily": "Show {n} more drill messages in the other language",
+  "board.otherLang.hideFamily": "Hide messages in the other language",
+  "board.family.foundGrouped": "Opened on this phone: {n} ({k} different; copies are shown once)"
 }

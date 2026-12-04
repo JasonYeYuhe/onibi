@@ -21,6 +21,7 @@ export interface FamilyItem {
   text: string;
   name: string | null;
   createdAt: number;
+  drill: boolean;
 }
 
 /** Decodes and fully verifies; anything that does not verify is dropped, never shown. */
@@ -79,9 +80,10 @@ export async function lookupFamily(
   for (const m of decodeWire(r.value, now)) {
     if (m.tag === null || toHex(m.tag) !== toHex(keys.tag) || !(m.payload instanceof Uint8Array)) continue;
     const text = await open(keys, m.payload);
-    if (text !== null) items.push({ id: m.id, kind: m.kind, text, name: m.name, createdAt: m.createdAt });
+    if (text !== null) items.push({ id: m.id, kind: m.kind, text, name: m.name, createdAt: m.createdAt, drill: m.drill });
   }
-  items.sort((a, b) => a.createdAt - b.createdAt);
+  // Newest first: what just arrived is what a family is looking for.
+  items.sort((a, b) => b.createdAt - a.createdAt);
   return items.length > 0 ? { status: 'found', items } : { status: 'nothing' };
 }
 

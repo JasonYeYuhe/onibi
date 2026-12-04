@@ -29,5 +29,10 @@
   "lantern.sig.valid": "署名は正しい",
   "lantern.sig.invalid": "署名が正しくない",
   "lantern.carried": "運んでいます（まだ届いていません）",
-  "lantern.delivered": "伝言板に届きました"
+  "lantern.delivered": "伝言板に届きました",
+  "lantern.others": "ほかの家族あての封印された伝言を{n}件運んでいます",
+  "lantern.others.one": "ほかの家族あての封印された伝言を1件運んでいます",
+  "lantern.others.why": "伝言板やほかのスマホから預かり、先へ渡すためのものです。読めるのは合言葉を知っている家族だけです。",
+  "lantern.others.show": "表示する",
+  "lantern.others.hide": "隠す"
 }

@@ -44,7 +44,7 @@ describe('loadNotices', () => {
 });
 
 describe('lookupFamily', () => {
-  it('opens messages sealed with the passphrase, oldest first', async () => {
+  it('opens messages sealed with the passphrase, newest first', async () => {
     const { client } = setup();
     const a = await sealedMessage(1, 'moon river', 'we are safe', 1_799_999_000);
     const b = await sealedMessage(2, 'moon river', 'on our way', 1_799_999_500);
@@ -53,8 +53,8 @@ describe('lookupFamily', () => {
     const r = await lookupFamily(client, ' moon river ', TEST_ITERATIONS, TEST_NOW);
     expect(r.status).toBe('found');
     if (r.status !== 'found') return;
-    expect(r.items.map((i) => i.text)).toEqual(['we are safe', 'on our way']);
-    expect(r.items[0]).toMatchObject({ kind: 'reply', name: 'Person1' });
+    expect(r.items.map((i) => i.text)).toEqual(['on our way', 'we are safe']);
+    expect(r.items[1]).toMatchObject({ kind: 'reply', name: 'Person1' });
   });
 
   it('a wrong passphrase finds nothing and reveals nothing', async () => {

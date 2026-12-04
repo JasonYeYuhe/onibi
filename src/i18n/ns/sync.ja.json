@@ -10,5 +10,5 @@
   "sync.both": "伝言板に{delivered}件を届けました。ほかの家族あての封印された伝言も{received}件、運ぶために預かりました。",
   "sync.interrupted": "途中で電波が切れました。届けた：{delivered}件、預かった：{received}件。",
   "sync.error": "伝言板にうまくつながりませんでした。届けた：{delivered}件、預かった：{received}件。",
-  "sync.at": "{message}（{time}）"
+  "sync.at": "{message}（{time}時点）"
 }

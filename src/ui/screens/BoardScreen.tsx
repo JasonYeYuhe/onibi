@@ -59,7 +59,25 @@ function NoticeRow({ g, locale, now }: { g: Grouped<Notice>; locale: 'en' | 'ja'
   );
 }
 
-function FamilyRow({ g, locale, now, mine }: { g: Grouped<FamilyItem>; locale: 'en' | 'ja'; now: number; mine: boolean }) {
+/** A reply sent from this phone in this visit, shown under the message it answers. */
+interface SentReply {
+  id: string;
+  text: string;
+  state: ReplyState;
+}
+
+function FamilyRow({
+  g, locale, now, mine, replies, children, onReply, replying,
+}: {
+  g: Grouped<FamilyItem>;
+  locale: 'en' | 'ja';
+  now: number;
+  mine: boolean;
+  replies: SentReply[];
+  children?: React.ReactNode;
+  onReply: () => void;
+  replying: boolean;
+}) {
   const m = g.item;
   return (
     <li className="rounded-xl border border-fire/40 bg-white/5 p-3">
@@ -69,6 +87,23 @@ function FamilyRow({ g, locale, now, mine }: { g: Grouped<FamilyItem>; locale: '
       </p>
       <p className="whitespace-pre-wrap break-words">{m.text}</p>
       <Who name={m.name} place={null} createdAt={m.createdAt} now={now} mine={mine} />
+      {replies.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-2 border-l-2 border-fire/50 pl-3">
+          {replies.map((r) => (
+            <li key={r.id}>
+              <p className="text-sm font-semibold">{t('board.reply.yours')}</p>
+              <p className="whitespace-pre-wrap break-words">{r.text}</p>
+              <p className="text-sm text-bone/80">{t(`board.reply.${r.state}`)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!replying && (
+        <Button variant="quiet" className="mt-2" onClick={onReply}>
+          {t('board.reply.to')}
+        </Button>
+      )}
+      {children}
     </li>
   );
 }
@@ -120,6 +155,13 @@ export function BoardScreen({ client: given }: { client?: GatewayClient } = {}) 
   // Reply
   const [text, setText] = useState('');
   const [reply, setReply] = useState<ReplyState>('idle');
+  /** The opened message the reply form is attached to; null for the general form. */
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [threads, setThreads] = useState<Record<string, SentReply[]>>({});
+  const record = (id: string, body: string, state: ReplyState) => {
+    const key = replyTo ?? '';
+    setThreads((prev) => ({ ...prev, [key]: [...(prev[key] ?? []), { id, text: body, state }] }));
+  };
   const sendReply = async (e: FormEvent) => {
     e.preventDefault();
     if (!active) return;
@@ -135,11 +177,15 @@ export function BoardScreen({ client: given }: { client?: GatewayClient } = {}) 
     if (up.ok && (up.value.accepted.includes(id) || up.value.duplicate.includes(id))) {
       await lantern.markDelivered([id]);
       setReply('sent');
+      record(id, text, 'sent');
       setText('');
-      void search(active);
+      setReplyTo(null);
     } else {
-      setReply(!up.ok && (up.error.kind === 'offline' || up.error.kind === 'timeout') ? 'kept' : 'rejected');
+      const state = !up.ok && (up.error.kind === 'offline' || up.error.kind === 'timeout') ? 'kept' : 'rejected';
+      setReply(state);
+      record(id, text, state);
       setText('');
+      setReplyTo(null);
     }
   };
 
@@ -159,12 +205,46 @@ export function BoardScreen({ client: given }: { client?: GatewayClient } = {}) 
   const isOther = (g: Grouped<Notice>) => g.item.drill && scriptOf(g.item.text) !== locale;
   const shown = otherLang ? groups : groups.filter((g) => !isOther(g));
   const hidden = groups.length - groups.filter((g) => !isOther(g)).length;
-  const familyGroups = family?.status === 'found' ? groupSame(family.items) : [];
+  // My replies from this visit sit under their message, not again in the list. Drill copies in the other language fold.
+  const threaded = new Set(Object.values(threads).flat().map((r) => r.id));
+  const familyAll = family?.status === 'found' ? groupSame(family.items.filter((i) => !threaded.has(i.id))) : [];
+  const [familyOther, setFamilyOther] = useState(false);
+  const isOtherFamily = (g: Grouped<FamilyItem>) => g.item.drill && scriptOf(g.item.text) !== locale;
+  const familyGroups = familyOther ? familyAll : familyAll.filter((g) => !isOtherFamily(g));
+  const familyHidden = familyAll.length - familyAll.filter((g) => !isOtherFamily(g)).length;
+  const ghostLine = offline
+    ? t('ghost.board.offline')
+    : family?.status === 'found'
+      ? t('ghost.board.found', { n: familyAll.length })
+      : family?.status === 'nothing'
+        ? t('board.family.nothing')
+        : t('ghost.board');
+
+  const replyForm = (quote: FamilyItem | null) => (
+    <form className="mt-3 flex flex-col gap-3 border-t border-white/10 pt-3" onSubmit={(e) => void sendReply(e)}>
+      <h3 className="text-base font-semibold">{t('board.reply.title')}</h3>
+      {quote && (
+        <p className="text-sm text-bone/80">
+          {t('board.reply.quote', { kind: kindLabel(quote.kind, locale), name: quote.name ? isolate(quote.name) : t('board.fromAnon') })}
+        </p>
+      )}
+      <label className="flex flex-col gap-1 text-sm">
+        {t('board.reply.label')}
+        <textarea className={`${inputClass} min-h-24`} value={text} rows={3} onChange={(e) => setText(e.target.value)} autoFocus={quote !== null} />
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" disabled={reply === 'sending'}>{reply === 'sending' ? t('board.reply.sending') : t('board.reply.send')}</Button>
+        {quote && <Button variant="quiet" onClick={() => setReplyTo(null)}>{t('board.reply.cancel')}</Button>}
+      </div>
+      <div aria-live="polite">{reply === 'empty' || reply === 'tooLong' || reply === 'failed' ? <p role="status">{t(`board.reply.${reply}`)}</p> : null}</div>
+    </form>
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t('route.board.title')}</h1>
-      <Ghost mood={mood} line={offline ? t('ghost.board.offline') : t('ghost.board')} size="small" />
+      {/* Offline is not the reader's fault: the guide stays calm and says what to do. */}
+      <Ghost mood={offline ? 'calm' : mood} line={ghostLine} size="small" live />
 
       {/* Family messages come first: a relative should not have to scroll past every notice to reach them. */}
       <Card title={t('board.family.title')}>
@@ -192,27 +272,44 @@ export function BoardScreen({ client: given }: { client?: GatewayClient } = {}) 
           {family?.status === 'nothing' && <p role="status">{t('board.family.nothing')}</p>}
           {family?.status === 'found' && (
             <>
-              <p className="mb-2 font-mono text-sm">{t('board.family.found', { n: family.items.length })}</p>
+              <p className="mb-2 font-mono text-sm">{familyAll.length < family.items.length ? t('board.family.foundGrouped', { n: family.items.length, k: familyAll.length }) : t('board.family.found', { n: family.items.length })}</p>
+              {/* Each opened message carries its own Reply button; the reply form opens inside that card. */}
               <ul className="flex flex-col gap-3">
-                {familyGroups.map((g) => <FamilyRow key={g.item.id} g={g} locale={locale} now={now} mine={mineIds.has(g.item.id)} />)}
+                {familyGroups.map((g) => (
+                  <FamilyRow
+                    key={g.item.id}
+                    g={g}
+                    locale={locale}
+                    now={now}
+                    mine={mineIds.has(g.item.id)}
+                    replies={threads[g.item.id] ?? []}
+                    replying={replyTo === g.item.id}
+                    onReply={() => {
+                      setReply('idle');
+                      setReplyTo(g.item.id);
+                    }}
+                  >
+                    {replyTo === g.item.id && replyForm(g.item)}
+                  </FamilyRow>
+                ))}
               </ul>
+              {familyHidden > 0 && (
+                <Button variant="quiet" className="mt-3" aria-expanded={familyOther} onClick={() => setFamilyOther((v) => !v)}>
+                  {familyOther ? t('board.otherLang.hideFamily') : t('board.otherLang.showFamily', { n: familyHidden })}
+                </Button>
+              )}
             </>
           )}
         </div>
 
-        {/* The reply sits right under the messages it answers. */}
-        {active && (
-          <form className="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4" onSubmit={(e) => void sendReply(e)}>
-            <h3 className="text-lg font-semibold">{t('board.reply.title')}</h3>
-            <label className="flex flex-col gap-1 text-sm">
-              {t('board.reply.label')}
-              <textarea className={`${inputClass} min-h-28`} value={text} rows={3} onChange={(e) => setText(e.target.value)} />
-            </label>
-            <div>
-              <Button type="submit" disabled={reply === 'sending'}>{reply === 'sending' ? t('board.reply.sending') : t('board.reply.send')}</Button>
-            </div>
-            <div aria-live="polite">{reply !== 'idle' && reply !== 'sending' && <p role="status">{t(`board.reply.${reply}`)}</p>}</div>
-          </form>
+        {/* With nothing opened yet, a family can still leave a reply under its passphrase. */}
+        {active && family?.status === 'nothing' && (
+          <>
+            {(threads[''] ?? []).map((r) => (
+              <p key={r.id} className="mt-3 text-sm">{t('board.reply.yours')}: {r.text} · {t(`board.reply.${r.state}`)}</p>
+            ))}
+            {replyForm(null)}
+          </>
         )}
       </Card>
 

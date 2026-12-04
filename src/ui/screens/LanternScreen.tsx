@@ -2,26 +2,56 @@ import { t } from '../../i18n';
 import { useLocale } from '../../app/useLocale';
 import { useLanternItems } from '../../app/LanternContext';
 import { hrefFor } from '../../app/router';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { installCardSeen, markInstallCardSeen, useInstallMode } from '../../app/install';
 import { InstallPrompt } from '../InstallPrompt';
 import { Card } from '../Card';
-import { ButtonLink } from '../Button';
+import { Button, ButtonLink } from '../Button';
 import { Ghost } from '../Ghost';
 import { FlameCard } from '../components/FlameCard';
 import type { LanternItem } from '../../app/engine.types';
 
+/**
+ * Sealed flames written elsewhere are carried for other families and cannot be read here. They fold into one row,
+ * so a phone that has picked up dozens of them still shows its own flames first. What is carried does not change.
+ */
+const forOthers = (i: LanternItem) => i.sealed && !i.mine;
+
 function Section({ title, items, now }: { title: string; items: LanternItem[]; now: number }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const own = items.filter((i) => !forOthers(i));
+  const others = items.filter(forOthers);
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold">{title}</h2>
-      <ul className="flex flex-col gap-3">
-        {items.map((i) => (
-          <li key={i.id}>
-            <FlameCard item={i} now={now} />
-          </li>
-        ))}
-      </ul>
+      {own.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {own.map((i) => (
+            <li key={i.id}>
+              <FlameCard item={i} now={now} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {others.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-bone/30 p-4">
+          <p>{others.length === 1 ? t('lantern.others.one') : t('lantern.others', { n: others.length })}</p>
+          <p className="text-sm text-bone/80">{t('lantern.others.why')}</p>
+          <Button variant="quiet" className="self-start" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}>
+            {open ? t('lantern.others.hide') : t('lantern.others.show')}
+          </Button>
+          {open && (
+            <ul id={listId} className="flex flex-col gap-3">
+              {others.map((i) => (
+                <li key={i.id}>
+                  <FlameCard item={i} now={now} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }

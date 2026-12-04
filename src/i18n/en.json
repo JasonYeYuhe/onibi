@@ -50,5 +50,6 @@
   "landing.why.source": "Source: Ministry of Internal Affairs and Communications, White Paper on Information and Communications 2024.",
   "landing.about": "More about Onibi, and what it cannot do",
   "landing.lead": "For people cut off after an earthquake: phones hand short signed messages to each other by QR code, with no network, until someone reaches signal and posts them to a public board.",
-  "ghost.board.offline": "No signal right now. Look again once you are online."
+  "ghost.board.offline": "No signal right now. Look again once you are online.",
+  "ghost.board.found": "Found {n} family messages, newest first. Press Reply under the one you answer."
 }

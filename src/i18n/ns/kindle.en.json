@@ -21,7 +21,7 @@
   "kindle.fail.kind": "That kind of message is not available. Please pick another.",
   "kindle.fail.sealed-not-allowed": "This kind cannot be sealed. Clear the passphrase and try again.",
   "kindle.lit.title": "Flame lit",
-  "kindle.lit.ghost": "The flame is lit. It is yours to carry now.",
+  "kindle.lit.ghost": "The flame is lit. Pass it to someone nearby.",
   "kindle.lit.pass": "Pass it to someone",
   "kindle.lit.see": "See my lantern",
   "kindle.lit.another": "Kindle another",
