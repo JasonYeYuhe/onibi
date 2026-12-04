@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { encodeBundle } from '../../core';
 import { createGatewayClient, type GatewayClient } from '../../app/gatewayClient';
-import { useLantern, useLanternSettings } from '../../app/LanternContext';
+import { useLantern, useLanternItems, useLanternSettings } from '../../app/LanternContext';
 import { useLocale } from '../../app/useLocale';
 import { t } from '../../i18n';
 import { kindById } from '../../kinds/registry';
@@ -12,7 +12,8 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { Ghost, type GhostMood } from '../Ghost';
 import { isolate } from '../format';
-import { ageKey, ageOf, loadNotices, lookupFamily, type FamilyItem, type FamilyResult, type Notice, type NoticesResult } from '../board/model';
+import { DEMO_PASSPHRASE } from '../lanterns/demoDrill';
+import { ageKey, ageOf, groupSame, loadNotices, lookupFamily, scriptOf, type FamilyItem, type FamilyResult, type Grouped, type Notice, type NoticesResult } from '../board/model';
 
 type ReplyState = 'idle' | 'sending' | 'sent' | 'kept' | 'rejected' | 'empty' | 'tooLong' | 'failed';
 
@@ -22,22 +23,35 @@ function kindLabel(kind: string, locale: 'en' | 'ja'): string {
   return kindById(kind)?.strings[locale].label ?? kind;
 }
 
-function Who({ name, place, createdAt, now }: { name: string | null; place: string | null; createdAt: number; now: number }) {
+function Who({ name, place, createdAt, now, mine = false }: { name: string | null; place: string | null; createdAt: number; now: number; mine?: boolean }) {
   const age = ageKey(ageOf(now, createdAt));
   return (
     <p className="font-mono text-sm text-bone/80">
-      {t('board.from', { name: name ? isolate(name) : t('board.anon') })}
+      {mine ? t('board.fromYou') : name ? t('board.from', { name: isolate(name) }) : t('board.fromAnon')}
       {place ? ` · ${t('board.place.at', { place: isolate(place) })}` : ''} · {t(age.key, age.vars)}
     </p>
   );
 }
 
-function NoticeRow({ n, locale, now }: { n: Notice; locale: 'en' | 'ja'; now: number }) {
+/** "×3" when the board holds identical copies; the words say it for screen readers. */
+function Copies({ count }: { count: number }) {
+  if (count < 2) return null;
   return (
-    <li className="rounded-xl border border-white/10 bg-white/5 p-3">
+    <span className="font-mono text-xs text-bone/80">
+      <span aria-hidden="true">×{count}</span>
+      <span className="sr-only">{t('board.copies', { n: count })}</span>
+    </span>
+  );
+}
+
+function NoticeRow({ g, locale, now }: { g: Grouped<Notice>; locale: 'en' | 'ja'; now: number }) {
+  const n = g.item;
+  return (
+    <li className={`rounded-xl border bg-white/5 p-3 ${n.kind === 'need' ? 'border-ember/60' : 'border-white/10'}`}>
       <p className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
         <span>{kindLabel(n.kind, locale)}</span>
         {n.drill && <span className="rounded border border-bone/60 px-2 py-0.5 font-mono text-xs">{t('board.drill')}</span>}
+        <Copies count={g.count} />
       </p>
       <p className="whitespace-pre-wrap break-words">{n.text}</p>
       <Who name={n.name} place={n.place} createdAt={n.createdAt} now={now} />
@@ -45,12 +59,16 @@ function NoticeRow({ n, locale, now }: { n: Notice; locale: 'en' | 'ja'; now: nu
   );
 }
 
-function FamilyRow({ m, locale, now }: { m: FamilyItem; locale: 'en' | 'ja'; now: number }) {
+function FamilyRow({ g, locale, now, mine }: { g: Grouped<FamilyItem>; locale: 'en' | 'ja'; now: number; mine: boolean }) {
+  const m = g.item;
   return (
     <li className="rounded-xl border border-fire/40 bg-white/5 p-3">
-      <p className="mb-1 text-sm font-semibold">{kindLabel(m.kind, locale)}</p>
+      <p className="mb-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
+        <span>{kindLabel(m.kind, locale)}</span>
+        <Copies count={g.count} />
+      </p>
       <p className="whitespace-pre-wrap break-words">{m.text}</p>
-      <Who name={m.name} place={null} createdAt={m.createdAt} now={now} />
+      <Who name={m.name} place={null} createdAt={m.createdAt} now={now} mine={mine} />
     </li>
   );
 }
@@ -128,11 +146,75 @@ export function BoardScreen({ client: given }: { client?: GatewayClient } = {}) 
   const noticeProblem = notices ? unavailable(notices) : null;
   const familyProblem = family ? unavailable(family) : null;
   const mood: GhostMood = noticeProblem ? 'worried' : 'calm';
+  const offline = notices?.status === 'offline';
+  const drillOnly = notices?.status === 'ok' && notices.drillOnly;
+
+  // Replies written on this phone show as "You", not "Someone".
+  const items = useLanternItems();
+  const mineIds = useMemo(() => new Set(items.filter((i) => i.mine).map((i) => i.id)), [items]);
+
+  // Identical copies collapse into one card. Drill notices in the other language wait behind a button.
+  const [otherLang, setOtherLang] = useState(false);
+  const groups = useMemo(() => (notices?.status === 'ok' ? groupSame(notices.notices) : []), [notices]);
+  const isOther = (g: Grouped<Notice>) => g.item.drill && scriptOf(g.item.text) !== locale;
+  const shown = otherLang ? groups : groups.filter((g) => !isOther(g));
+  const hidden = groups.length - groups.filter((g) => !isOther(g)).length;
+  const familyGroups = family?.status === 'found' ? groupSame(family.items) : [];
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t('route.board.title')}</h1>
-      <Ghost mood={mood} line={t('ghost.board')} />
+      <Ghost mood={mood} line={offline ? t('ghost.board.offline') : t('ghost.board')} size="small" />
+
+      {/* Family messages come first: a relative should not have to scroll past every notice to reach them. */}
+      <Card title={t('board.family.title')}>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setReply('idle');
+            void search(pass);
+          }}
+        >
+          <p className="text-sm">{t('board.family.hint')}</p>
+          {drillOnly && <p className="text-sm text-bone/80">{t('board.family.drillHint', { word: DEMO_PASSPHRASE })}</p>}
+          <label className="flex flex-col gap-1 text-sm">
+            {t('board.family.label')}
+            <input className={inputClass} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} value={pass} onChange={(e) => setPass(e.target.value)} />
+          </label>
+          <div>
+            <Button type="submit" disabled={searching}>{searching ? t('board.loading') : t('board.family.find')}</Button>
+          </div>
+        </form>
+        <div className="mt-3" aria-live="polite">
+          {familyProblem && <p role="status">{familyProblem}</p>}
+          {family?.status === 'empty-passphrase' && <p role="status">{t('board.family.empty')}</p>}
+          {family?.status === 'nothing' && <p role="status">{t('board.family.nothing')}</p>}
+          {family?.status === 'found' && (
+            <>
+              <p className="mb-2 font-mono text-sm">{t('board.family.found', { n: family.items.length })}</p>
+              <ul className="flex flex-col gap-3">
+                {familyGroups.map((g) => <FamilyRow key={g.item.id} g={g} locale={locale} now={now} mine={mineIds.has(g.item.id)} />)}
+              </ul>
+            </>
+          )}
+        </div>
+
+        {/* The reply sits right under the messages it answers. */}
+        {active && (
+          <form className="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4" onSubmit={(e) => void sendReply(e)}>
+            <h3 className="text-lg font-semibold">{t('board.reply.title')}</h3>
+            <label className="flex flex-col gap-1 text-sm">
+              {t('board.reply.label')}
+              <textarea className={`${inputClass} min-h-28`} value={text} rows={3} onChange={(e) => setText(e.target.value)} />
+            </label>
+            <div>
+              <Button type="submit" disabled={reply === 'sending'}>{reply === 'sending' ? t('board.reply.sending') : t('board.reply.send')}</Button>
+            </div>
+            <div aria-live="polite">{reply !== 'idle' && reply !== 'sending' && <p role="status">{t(`board.reply.${reply}`)}</p>}</div>
+          </form>
+        )}
+      </Card>
 
       <Card title={t('board.notices.title')}>
         <form
@@ -157,66 +239,23 @@ export function BoardScreen({ client: given }: { client?: GatewayClient } = {}) 
           {notices?.status === 'ok' && (
             <>
               <p className="mb-3 text-sm">{notices.drillOnly ? t('board.drillOnly') : t('board.realToo')}</p>
-              {notices.notices.length === 0 ? (
+              {shown.length === 0 && hidden === 0 ? (
                 <p>{t('board.notices.empty')}</p>
               ) : (
                 <ul className="flex flex-col gap-3">
-                  {notices.notices.map((n) => <NoticeRow key={n.id} n={n} locale={locale} now={now} />)}
+                  {shown.map((g) => <NoticeRow key={g.item.id} g={g} locale={locale} now={now} />)}
                 </ul>
+              )}
+              {hidden > 0 && (
+                <Button variant="quiet" className="mt-3" aria-expanded={otherLang} onClick={() => setOtherLang((v) => !v)}>
+                  {otherLang ? t('board.otherLang.hide') : t('board.otherLang.show', { n: hidden })}
+                </Button>
               )}
               <p className="mt-3 text-sm text-bone/80">{t('board.sealed.note')}</p>
             </>
           )}
         </div>
       </Card>
-
-      <Card title={t('board.family.title')}>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setReply('idle');
-            void search(pass);
-          }}
-        >
-          <p className="text-sm">{t('board.family.hint')}</p>
-          <label className="flex flex-col gap-1 text-sm">
-            {t('board.family.label')}
-            <input className={inputClass} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} value={pass} onChange={(e) => setPass(e.target.value)} />
-          </label>
-          <div>
-            <Button type="submit" disabled={searching}>{searching ? t('board.loading') : t('board.family.find')}</Button>
-          </div>
-        </form>
-        <div className="mt-3" aria-live="polite">
-          {familyProblem && <p role="status">{familyProblem}</p>}
-          {family?.status === 'empty-passphrase' && <p role="status">{t('board.family.empty')}</p>}
-          {family?.status === 'nothing' && <p role="status">{t('board.family.nothing')}</p>}
-          {family?.status === 'found' && (
-            <>
-              <p className="mb-2 font-mono text-sm">{t('board.family.found', { n: family.items.length })}</p>
-              <ul className="flex flex-col gap-3">
-                {family.items.map((m) => <FamilyRow key={m.id} m={m} locale={locale} now={now} />)}
-              </ul>
-            </>
-          )}
-        </div>
-      </Card>
-
-      {active && (
-        <Card title={t('board.reply.title')}>
-          <form className="flex flex-col gap-3" onSubmit={(e) => void sendReply(e)}>
-            <label className="flex flex-col gap-1 text-sm">
-              {t('board.reply.label')}
-              <textarea className={`${inputClass} min-h-28`} value={text} rows={3} onChange={(e) => setText(e.target.value)} />
-            </label>
-            <div>
-              <Button type="submit" disabled={reply === 'sending'}>{reply === 'sending' ? t('board.reply.sending') : t('board.reply.send')}</Button>
-            </div>
-            <div aria-live="polite">{reply !== 'idle' && reply !== 'sending' && <p role="status">{t(`board.reply.${reply}`)}</p>}</div>
-          </form>
-        </Card>
-      )}
     </div>
   );
 }

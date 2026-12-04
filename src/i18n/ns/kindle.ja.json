@@ -10,7 +10,7 @@
   "kindle.name": "名前（任意）",
   "kindle.place": "場所（任意）",
   "kindle.pass": "合言葉（任意）",
-  "kindle.pass.help": "この合言葉を知っている人だけが読めます。サーバーには送られません。",
+  "kindle.pass.help": "家族だけが読めるようにする言葉です。この合言葉を知っている人だけが読めます。サーバーには送られません。",
   "kindle.submit": "火を灯す",
   "kindle.drill.note": "練習用です。本物のメッセージとは混ざりません。",
   "kindle.fail.empty": "まず、ひとことだけ書いてください。",
@@ -25,5 +25,7 @@
   "kindle.lit.pass": "誰かに渡す",
   "kindle.lit.see": "提灯を見る",
   "kindle.lit.another": "もうひとつ灯す",
-  "kindle.submit.hint": "先に少しだけ書いてください。"
+  "kindle.submit.hint": "先に少しだけ書いてください。",
+  "kindle.body.placeholder": "例：無事です。〇〇小学校にいます。",
+  "kindle.lit.ghost.need": "受け付けました。近くの人に渡しましょう。"
 }

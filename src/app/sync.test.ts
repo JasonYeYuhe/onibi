@@ -108,7 +108,7 @@ describe('reportMessage and AutoSync report', () => {
     expect(reportMessage({ delivered: 1, pickedUp: 0, at: 0 }).key).toBe('sync.delivered.one');
     expect(reportMessage({ delivered: 0, pickedUp: 2, at: 0 })).toEqual({ key: 'sync.received', vars: { n: 2 } });
     expect(reportMessage({ delivered: 2, pickedUp: 3, at: 0 }).key).toBe('sync.both');
-    expect(catalogs.en['sync.received']).toMatch(/sealed flames to carry/);
+    expect(catalogs.en['sync.received']).toMatch(/sealed messages for other families, to carry on/);
     expect(catalogs.en['sync.received']).not.toMatch(/repl/i);
   });
 

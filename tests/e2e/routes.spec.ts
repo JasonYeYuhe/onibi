@@ -46,3 +46,16 @@ test('a kindled message persists across a reload', async ({ page }) => {
   await expect(page.getByText('Remember me after reload')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('on a small phone the Kindle button is on screen without scrolling, and the family lookup comes before the notices', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/#/kindle');
+  await page.getByLabel('Your message').fill('We are safe');
+  await expect(page.getByRole('button', { name: 'Light the flame' })).toBeInViewport();
+  await page.evaluate(() => (location.hash = '#/board'));
+  const family = page.getByRole('heading', { name: 'Family messages' });
+  const notices = page.getByRole('heading', { name: 'Notices' });
+  await expect(family).toBeInViewport();
+  const [f, n] = await Promise.all([family.boundingBox(), notices.boundingBox()]);
+  expect(f!.y).toBeLessThan(n!.y);
+});

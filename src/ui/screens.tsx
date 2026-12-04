@@ -21,6 +21,8 @@ function Landing() {
         <header className="flex flex-col">
           <h1 className="text-2xl font-semibold">{t('route.landing.title')}</h1>
           <p className="text-base text-bone/90">{t('app.tagline')}</p>
+          {/* What it is and who it is for, in one plain sentence, before the demo. */}
+          <p className="mt-1 max-w-3xl text-sm text-bone/85 sm:text-base">{t('landing.lead')}</p>
         </header>
         <div id="two-lanterns" data-testid="two-lanterns">
           <TwoLanternsSection />

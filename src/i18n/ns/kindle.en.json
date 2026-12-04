@@ -25,5 +25,7 @@
   "kindle.lit.pass": "Pass it to someone",
   "kindle.lit.see": "See my lantern",
   "kindle.lit.another": "Kindle another",
-  "kindle.submit.hint": "Write a few words first."
+  "kindle.submit.hint": "Write a few words first.",
+  "kindle.body.placeholder": "For example: We are safe. We are at the school gym.",
+  "kindle.lit.ghost.need": "Your request is ready. Pass it to someone nearby."
 }

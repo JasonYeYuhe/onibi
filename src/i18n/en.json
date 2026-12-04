@@ -15,13 +15,13 @@
   "route.kindle.title": "Kindle a flame",
   "route.pass.title": "Pass flames",
   "route.catch.title": "Catch flames",
-  "route.board.title": "Board (Dengonban 伝言板)",
+  "route.board.title": "Board (Dengonban 伝言板, message board)",
   "route.about.title": "About Onibi",
   "route.settings.title": "Settings",
   "ghost.landing": "Hello. I carry flames through the dark. Shall we try one?",
   "ghost.lantern": "These are the flames you carry. Keep them safe.",
   "ghost.kindle": "Write a few words. I will light them for you.",
-  "ghost.board": "Find a name. See whether a flame has arrived.",
+  "ghost.board": "Type your family passphrase to read messages meant for you.",
   "ghost.about": "Little flames, long walks. That is all there is to it.",
   "ghost.settings": "Make the lantern comfortable for you.",
   "ghost.label": "Lantern ghost says",
@@ -48,5 +48,7 @@
   "landing.why.title": "What is this for?",
   "landing.why.body": "After a big earthquake the phone network can be gone for days. When the 2024 Noto Peninsula earthquake struck, up to 839 mobile base stations were reported down, 799 of them in Ishikawa Prefecture (as of 3 January 2024). People kept walking between shelters. Onibi lets them carry a short “I am safe” for everyone they meet.",
   "landing.why.source": "Source: Ministry of Internal Affairs and Communications, White Paper on Information and Communications 2024.",
-  "landing.about": "More about Onibi, and what it cannot do"
+  "landing.about": "More about Onibi, and what it cannot do",
+  "landing.lead": "For people cut off after an earthquake: phones hand short signed messages to each other by QR code, with no network, until someone reaches signal and posts them to a public board.",
+  "ghost.board.offline": "No signal right now. Look again once you are online."
 }

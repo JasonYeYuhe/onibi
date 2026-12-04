@@ -74,6 +74,8 @@ export function KindleScreen() {
       }
       await lantern.updateSettings({ name: name.trim(), place: place.trim() });
       setLit(lantern.items().find((i) => i.id === res.message.id) ?? null);
+      // The result card starts at the top, not wherever the form was scrolled to.
+      window.scrollTo({ top: 0 });
       setBody('');
       setPass('');
     } finally {
@@ -87,7 +89,8 @@ export function KindleScreen() {
         <h1 ref={focusHeading} className="text-2xl font-semibold">
           {t('kindle.lit.title')}
         </h1>
-        <Ghost mood="happy" line={t('kindle.lit.ghost')} />
+        {/* A need is not happy news: the guide stays calm for it. */}
+        <Ghost mood={lit.kind === 'need' ? 'calm' : 'happy'} line={t(lit.kind === 'need' ? 'kindle.lit.ghost.need' : 'kindle.lit.ghost')} />
         {settings.drill && <p className="font-mono">{t('lantern.drill.badge')}</p>}
         <FlameCard item={lit} now={Math.floor(Date.now() / 1000)} />
         <ButtonLink href={hrefFor('pass')}>{t('kindle.lit.pass')}</ButtonLink>
@@ -108,41 +111,42 @@ export function KindleScreen() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <h1 ref={returned ? focusHeading : undefined} className="text-2xl font-semibold">
         {t('route.kindle.title')}
       </h1>
-      <Ghost mood={fail ? 'worried' : 'calm'} line={fail ? t(`kindle.fail.${fail}`) : t('ghost.kindle')} />
+      <Ghost mood={fail ? 'worried' : 'calm'} line={fail ? t(`kindle.fail.${fail}`) : t('ghost.kindle')} size="small" />
       {settings.drill && (
         <p className="rounded border border-bone/60 px-3 py-2 font-mono">
           {t('lantern.drill.badge')} · {t('kindle.drill.note')}
         </p>
       )}
 
-      <fieldset className="flex flex-col gap-3">
+      {/* Compact: one tap target per kind, two per row, so the message box and the button stay near. */}
+      <fieldset className="flex flex-col gap-2" aria-describedby="kindle-kind-hint">
         <legend className="mb-2 text-lg font-semibold">{t('kindle.kind')}</legend>
-        {kinds.map((k) => {
-          const urgent = k.id === 'need';
-          const on = kind === k.id;
-          return (
-            <label
-              key={k.id}
-              className={`grid min-h-14 cursor-pointer grid-cols-[1.25rem_1.5rem_1fr] items-start gap-x-3 rounded-2xl border p-3 ${
-                on ? (urgent ? 'border-2 border-ember bg-white/10' : 'border-2 border-bone bg-white/10') : 'border-white/20'
-              }`}
-            >
-              <input type="radio" name="kind" value={k.id} checked={on} onChange={() => setKind(k.id)} className="mt-0.5 h-5 w-5" />
-              <KindIcon path={k.icon} className={`h-6 w-6 shrink-0 ${urgent ? 'text-ember' : 'text-fire'}`} />
-              <span className="min-w-0">
-                <span className="block font-semibold">
+        <div className="grid grid-cols-2 gap-2">
+          {kinds.map((k) => {
+            const urgent = k.id === 'need';
+            const on = kind === k.id;
+            return (
+              <label
+                key={k.id}
+                className={`flex min-h-14 cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 ${
+                  on ? (urgent ? 'border-2 border-ember bg-white/10' : 'border-2 border-bone bg-white/10') : 'border-white/20'
+                }`}
+              >
+                <input type="radio" name="kind" value={k.id} checked={on} onChange={() => setKind(k.id)} className="h-5 w-5 shrink-0" />
+                <KindIcon path={k.icon} className={`h-6 w-6 shrink-0 ${urgent ? 'text-ember' : 'text-fire'}`} />
+                <span className="min-w-0 font-semibold leading-tight">
                   {k.strings[loc].label}
                   {on && <span className="sr-only"> ({t('kindle.selected')})</span>}
                 </span>
-                <span className="block text-sm text-bone/80">{k.strings[loc].hint}</span>
-              </span>
-            </label>
-          );
-        })}
+              </label>
+            );
+          })}
+        </div>
+        {def && <p id="kindle-kind-hint" className="text-sm text-bone/80">{def.strings[loc].hint}</p>}
       </fieldset>
 
       <div className="flex flex-col gap-2">
@@ -151,8 +155,9 @@ export function KindleScreen() {
         </label>
         <textarea
           id="kindle-body"
-          rows={5}
+          rows={3}
           value={body}
+          placeholder={t('kindle.body.placeholder')}
           onChange={(e) => setBody(e.target.value)}
           aria-describedby="kindle-bytes kindle-chars"
           aria-invalid={tooLong}
@@ -162,10 +167,11 @@ export function KindleScreen() {
           <Meter id="kindle-bytes" label={t('kindle.bytes')} used={bytes} limit={LIMITS.bodyBytes} />
           <Meter id="kindle-chars" label={t('kindle.chars')} used={chars} limit={LIMITS.bodyChars} />
         </div>
-        <p className="text-sm text-bone/70">{t('kindle.bytes.note')}</p>
+        {/* The byte note matters only near the limit (Japanese counts three bytes a character). */}
+        {counterLevel(bytes, LIMITS.bodyBytes) !== 'ok' && <p className="text-sm text-bone/70">{t('kindle.bytes.note')}</p>}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           <span>{t('kindle.name')}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" className="min-h-12 rounded-xl border border-bone/40 bg-night px-3" />
@@ -202,7 +208,8 @@ export function KindleScreen() {
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
+      {/* Kept in view above the tab bar, so the one action is never two screens down. */}
+      <div className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-1 bg-night/95 px-4 py-3 backdrop-blur">
         <Button type="submit" disabled={busy || empty} aria-describedby={empty ? 'kindle-submit-hint' : undefined}>
           {t('kindle.submit')}
         </Button>

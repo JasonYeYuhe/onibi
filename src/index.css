@@ -36,6 +36,8 @@
 
 :root { color-scheme: dark; }
 body { background: var(--color-night); color: var(--color-bone); font-family: var(--font-sans); margin: 0; line-height: 1.6; }
+:lang(ja) { word-break: auto-phrase; }
+p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--color-fire); outline-offset: 2px; }
 
 @keyframes onibi-flicker {

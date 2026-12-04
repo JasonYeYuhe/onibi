@@ -5,9 +5,9 @@
   "sync.nothing": "新しいものはありません",
   "sync.delivered": "{n}件の火を伝言板に届けました",
   "sync.delivered.one": "1件の火を伝言板に届けました",
-  "sync.received": "封印された火を{n}件、運ぶために預かりました",
-  "sync.received.one": "封印された火を1件、運ぶために預かりました",
-  "sync.both": "伝言板に{delivered}件を届け、封印された火を{received}件預かりました",
+  "sync.received": "ほかの家族あての封印された伝言を{n}件、運ぶために預かりました。読めるのはその家族だけです。",
+  "sync.received.one": "ほかの家族あての封印された伝言を1件、運ぶために預かりました。読めるのはその家族だけです。",
+  "sync.both": "伝言板に{delivered}件を届けました。ほかの家族あての封印された伝言も{received}件、運ぶために預かりました。",
   "sync.interrupted": "途中で電波が切れました。届けた：{delivered}件、預かった：{received}件。",
   "sync.error": "伝言板にうまくつながりませんでした。届けた：{delivered}件、預かった：{received}件。",
   "sync.at": "{message}（{time}）"
