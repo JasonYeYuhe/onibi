@@ -95,3 +95,19 @@ test.describe('reduced motion', () => {
     await expect(page.getByTestId('crossing-flame')).toHaveCount(0);
   });
 });
+
+// After Load and after the catch, what the phone now holds is readable on the first screen of a 390 px phone.
+for (const [locale, text] of [['en', 'Need drinking water for 12 people.'], ['ja', '12人分の飲料水が必要です。']] as const) {
+  test(`at 390 px (${locale}) the urgent need is on screen after Load and after the catch`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((l) => localStorage.setItem('onibi.locale', l), locale);
+    await page.goto('/');
+    const ph = (s: 'A' | 'B') =>
+      page.getByRole('heading', { name: locale === 'ja' ? `スマホ${s}` : `Phone ${s}`, level: 3 }).locator('xpath=ancestor::section[1]');
+    await page.getByRole('button', { name: locale === 'ja' ? '訓練データを読み込む' : 'Load drill data' }).click();
+    await expect(ph('A').getByText(text)).toBeInViewport();
+    await ph('A').getByRole('button', { name: locale === 'ja' ? 'スマホBへ渡す' : 'Pass to Phone B' }).click();
+    await expect(ph('B').getByText(text)).toBeVisible({ timeout: 45_000 });
+    await expect(ph('B').getByText(text)).toBeInViewport();
+  });
+}

@@ -1,5 +1,5 @@
-// The lantern drawn at the top of each phone, and the flame that drifts from one lantern to the other.
-// Both are decorative: every state they show is also said in text next to them.
+// The lantern drawn at the top of each phone, the road between the two lanterns, and the flame that walks it.
+// All decorative: every state they show is also said in text next to them.
 import { forwardRef, useEffect, useRef, useState, type RefObject } from 'react';
 import { MIN_TOTAL_MS } from './pacing';
 import { other, type Phase, type Side } from './phase';
@@ -12,10 +12,10 @@ export const LanternArt = forwardRef<HTMLDivElement, { lit: boolean; side: Side 
   const paper = `paper-${side}`;
   const clip = `clip-${side}`;
   return (
-    <div className="relative mx-auto flex h-24 w-20 items-start justify-center sm:h-32 sm:w-28" aria-hidden="true">
+    <div className="relative mx-auto flex h-16 w-14 items-start justify-center sm:h-32 sm:w-28" aria-hidden="true">
       {/* The light the lantern throws on the dark around it. */}
-      <div className={`onibi-glow pointer-events-none absolute -inset-16 rounded-full transition-opacity duration-700 ${lit ? 'opacity-100' : 'opacity-0'}`} style={{ background: 'radial-gradient(circle at 50% 45%, rgba(242,227,194,0.30), rgba(242,227,194,0.08) 38%, transparent 68%)' }} />
-      <svg viewBox="0 0 80 100" className="relative h-24 w-20 sm:h-32 sm:w-28">
+      <div className={`onibi-glow pointer-events-none absolute -inset-14 rounded-full transition-opacity duration-700 sm:-inset-16 ${lit ? 'opacity-100' : 'opacity-0'}`} style={{ background: 'radial-gradient(circle at 50% 45%, rgba(242,227,194,0.30), rgba(242,227,194,0.08) 38%, transparent 68%)' }} />
+      <svg viewBox="0 0 80 100" className="relative h-16 w-14 sm:h-32 sm:w-28">
         <defs>
           <radialGradient id={paper} cx="50%" cy="52%" r="60%">
             <stop offset="0%" stopColor={lit ? '#fff7e2' : '#2b3139'} />
@@ -44,26 +44,90 @@ export const LanternArt = forwardRef<HTMLDivElement, { lit: boolean; side: Side 
         )}
         <rect x="27" y="82" width="26" height="8" rx="2" fill="#15110d" stroke="#e8e4d8" strokeOpacity="0.25" />
       </svg>
-      {/* Where the travelling flame leaves from and settles into. */}
+      {/* The road and the travelling flame are measured from here. */}
       <div ref={ref} className="absolute left-1/2 top-1/2 size-0" />
     </div>
   );
 });
 
+type Point = [number, number];
 type Flight = { from: Side; target: number; end: 'fly' | 'land' | 'fade'; start: number };
 
+/** The road starts at the top of a lantern, where the flame rises out. */
+function endOf(stage: HTMLElement, anchor: HTMLElement | null): Point | null {
+  const lantern = anchor?.parentElement;
+  if (!lantern) return null;
+  const box = stage.getBoundingClientRect();
+  const r = lantern.getBoundingClientRect();
+  return [r.left + r.width / 2 - box.left, r.top + r.height * 0.1 - box.top];
+}
+
+/** Point at e (0..1) on the arc from p to q: it rises over the gap between the phones. */
+function along(p: Point, q: Point, e: number): Point {
+  const arc = Math.min(72, Math.max(40, Math.abs(q[0] - p[0]) * 0.2));
+  return [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e - arc * Math.sin(Math.PI * e)];
+}
+
+function pathD(p: Point, q: Point): string {
+  return Array.from({ length: 33 }, (_, i) => along(p, q, i / 32))
+    .map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join('');
+}
+
 /**
- * The flame that lifts out of the sending lantern, drifts over and settles into the other one.
- * Its position follows the real progress of the pass; the last stretch plays after the pass is complete.
- * Not rendered with prefers-reduced-motion: the text status says the same thing at once.
+ * The road between the two lanterns, a HOP counter at its crest, and the flame that lifts out of the sending lantern,
+ * walks the road (lighting it behind) and settles into the other one. The flame's place follows the real progress of
+ * the pass; the last stretch plays after the pass is complete. With prefers-reduced-motion nothing travels: the road
+ * is lit at once when the pass is done, and the text status in each phone says the same thing.
  */
-export function CrossingFlame({ phase, anchors, stage }: { phase: Phase; anchors: Record<Side, RefObject<HTMLDivElement | null>>; stage: RefObject<HTMLDivElement | null> }) {
+export function Road({
+  phase, anchors, stage, hops, reduced, label,
+}: {
+  phase: Phase;
+  anchors: Record<Side, RefObject<HTMLDivElement | null>>;
+  stage: RefObject<HTMLDivElement | null>;
+  hops: number;
+  reduced: boolean;
+  /** Text for the HOP counter, for screen readers. */
+  label: string;
+}) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const [settled, setSettled] = useState(false);
-  const el = useRef<HTMLDivElement>(null);
+  const flame = useRef<HTMLDivElement>(null);
+  const road = useRef<SVGPathElement>(null);
+  const lit = useRef<SVGPathElement>(null);
+  const badge = useRef<HTMLDivElement>(null);
   const tRef = useRef(0);
+  const fromRef = useRef<Side>('a');
+  const flightRef = useRef<Flight | null>(null);
+  flightRef.current = flight;
+  const done = phase.kind === 'done';
+  if (phase.kind !== 'idle') fromRef.current = phase.from;
+
+  /** Redraw the road, the lit stretch, the badge and the flame from where the lanterns are now. */
+  const draw = useRef<(now: number) => void>(() => {});
+  draw.current = (now: number) => {
+    const st = stage.current;
+    if (!st) return;
+    const from = fromRef.current;
+    const p = endOf(st, anchors[from].current);
+    const q = endOf(st, anchors[other(from)].current);
+    if (!p || !q) return;
+    const d = pathD(p, q);
+    road.current?.setAttribute('d', d);
+    lit.current?.setAttribute('d', d);
+    const e = flightRef.current ? tRef.current : done ? 1 : 0;
+    lit.current?.setAttribute('stroke-dasharray', `${e} 2`);
+    const [mx, my] = along(p, q, 0.5);
+    if (badge.current) badge.current.style.transform = `translate(${mx}px, ${my}px) translate(-50%, calc(-100% - 34px))`;
+    if (flame.current && flightRef.current) {
+      const [x, y] = along(p, q, tRef.current);
+      flame.current.style.transform = `translate(${x + Math.sin(now / 420) * 2}px, ${y}px) translate(-50%, -70%)`;
+    }
+  };
 
   useEffect(() => {
+    if (reduced) return setFlight(null);
     if (phase.kind === 'running') {
       const p = phase.total > 0 ? phase.have / phase.total : 0;
       setFlight((f) => {
@@ -77,13 +141,36 @@ export function CrossingFlame({ phase, anchors, stage }: { phase: Phase; anchors
     } else if (phase.kind === 'failed') {
       setFlight((f) => (f ? { ...f, end: 'fade' } : f));
     } else setFlight(null);
-  }, [phase]);
+  }, [phase, reduced]);
+
+  // Keep the road on the lanterns when the layout moves: a resize, or the phones changing width during a pass.
+  useEffect(() => {
+    const st = stage.current;
+    if (!st) return;
+    const ro = new ResizeObserver(() => draw.current(performance.now()));
+    ro.observe(st);
+    for (const s of ['a', 'b'] as const) {
+      const phone = anchors[s].current?.closest('section');
+      if (phone) ro.observe(phone);
+    }
+    // The column change is a 0.5 s transition: follow it for a moment after each phase change.
+    let raf = 0;
+    const until = performance.now() + 700;
+    const follow = (now: number) => {
+      draw.current(now);
+      if (now < until) raf = requestAnimationFrame(follow);
+    };
+    raf = requestAnimationFrame(follow);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [stage, anchors, phase.kind]);
 
   useEffect(() => {
     if (!flight) return;
     let raf = 0;
     let last = performance.now();
-    const to = other(flight.from);
     const step = () => {
       const now = performance.now();
       const dt = now - last;
@@ -91,19 +178,9 @@ export function CrossingFlame({ phase, anchors, stage }: { phase: Phase; anchors
       const t = tRef.current;
       // While in flight it also drifts on with time (a pass reads in about MIN_TOTAL_MS), never past 85%.
       const target = flight.end === 'fly' ? Math.max(flight.target, Math.min(0.85, 0.15 + (0.7 * (now - flight.start)) / MIN_TOTAL_MS)) : flight.target;
-      // At most about 1.6 s for the whole path: slow enough to follow with the eye.
+      // At most about 1.6 s for the whole road: slow enough to follow with the eye.
       if (flight.end !== 'fade') tRef.current = t < target ? Math.min(target, t + dt / 1600) : t;
-      const box = stage.current?.getBoundingClientRect();
-      const a = anchors[flight.from].current?.getBoundingClientRect();
-      const b = anchors[to].current?.getBoundingClientRect();
-      if (box && a && b && el.current) {
-        const e = tRef.current;
-        const ax = a.left - box.left, ay = a.top - box.top, bx = b.left - box.left, by = b.top - box.top;
-        const arc = Math.min(90, Math.max(40, Math.abs(bx - ax) * 0.18));
-        const x = ax + (bx - ax) * e + Math.sin(now / 420) * 3;
-        const y = ay + (by - ay) * e - arc * Math.sin(Math.PI * e);
-        el.current.style.transform = `translate(${x}px, ${y}px) translate(-50%, -60%)`;
-      }
+      draw.current(now);
       if (flight.end === 'land' && tRef.current >= 1) {
         setSettled(true);
         return;
@@ -112,41 +189,60 @@ export function CrossingFlame({ phase, anchors, stage }: { phase: Phase; anchors
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [flight, anchors, stage]);
+  }, [flight]);
 
-  // Once it has settled (or flickered out), let the settle animation play, then remove it.
+  // Once it has settled (or flickered out), let that animation play, then remove the flame. The road stays lit.
+  const fading = flight?.end === 'fade';
   useEffect(() => {
-    if (!settled && flight?.end !== 'fade') return;
+    if (!settled && !fading) return;
     const id = setTimeout(() => {
       setFlight(null);
       setSettled(false);
     }, 900);
     return () => clearTimeout(id);
-  }, [settled, flight?.end]);
+  }, [settled, fading]);
 
-  if (!flight) return null;
-  const cls = settled ? 'onibi-settle' : flight.end === 'fade' ? 'onibi-fade' : '';
+  useEffect(() => {
+    draw.current(performance.now());
+  });
+
+  const cls = settled ? 'onibi-settle' : fading ? 'onibi-fade' : '';
   return (
-    <div ref={el} className="pointer-events-none absolute left-0 top-0 z-10 will-change-transform" aria-hidden="true" data-testid="crossing-flame">
-      <div className={cls}>
-        <div className="relative">
-          <div className="absolute -inset-10 rounded-full" style={{ background: 'radial-gradient(circle, rgba(127,224,200,0.45), rgba(242,227,194,0.12) 45%, transparent 70%)' }} />
-          <svg width="44" height="44" viewBox="0 0 64 64" className="relative">
-            <g className="onibi-flicker">
-              <path d={FLAME} fill="#7fe0c8" />
-              <path d={CORE} fill="#fffaf0" />
-            </g>
-          </svg>
-        </div>
+    <>
+      <svg className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible" aria-hidden="true">
+        <path ref={road} fill="none" stroke="#e8e4d8" strokeOpacity="0.45" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="0.1 8" />
+        <path ref={lit} pathLength={1} fill="none" stroke="#7fe0c8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="0 2" style={{ filter: 'drop-shadow(0 0 4px #7fe0c8)' }} />
+      </svg>
+      {/* The counter changes only after a flame has landed. */}
+      <div ref={badge} className="pointer-events-none absolute left-0 top-0 z-10">
+        <span key={hops} className={`block whitespace-nowrap rounded-md border bg-night px-2 font-mono text-xs leading-6 ${hops > 0 ? 'onibi-tick border-fire text-fire' : 'border-bone/40 text-bone/80'}`}>
+          <span className="sr-only">{label}</span>
+          <span aria-hidden="true">HOP {hops}</span>
+        </span>
       </div>
-    </div>
+      {flight && (
+        <div ref={flame} className="pointer-events-none absolute left-0 top-0 z-20 will-change-transform" aria-hidden="true" data-testid="crossing-flame">
+          <div className={cls}>
+            <div className="relative">
+              <div className="absolute -inset-10 rounded-full" style={{ background: 'radial-gradient(circle, rgba(127,224,200,0.45), rgba(242,227,194,0.12) 45%, transparent 70%)' }} />
+              <svg width="44" height="44" viewBox="0 0 64 64" className="relative">
+                <g className="onibi-flicker">
+                  <path d={FLAME} fill="#7fe0c8" />
+                  <path d={CORE} fill="#fffaf0" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
 /** Roofs of a sleeping town, unlit: they only show where the lanterns light them. */
 export function NightTown() {
   return (
-    <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-10 h-28 w-full sm:top-16 sm:h-36" aria-hidden="true">
+    <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-16 h-28 w-full sm:top-24 sm:h-36" aria-hidden="true">
       <defs>
         <linearGradient id="town" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#1e2630" />

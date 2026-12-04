@@ -3,7 +3,7 @@
 import {
   LIMITS, createMessage, createReassembler, decodeBundle, decodeMessage, deriveFamilyKeys, encodeBundle, encodeMessage,
   FRAME_PAYLOAD_MAX, frameToText, identityFromSeed, ingest, ingestFromBundle, open, selectBundle, seal,
-  settle, splitFrames, emptyStore,
+  settle, splitFrames, emptyStore, compareEntries,
 } from '../core';
 import type { Identity, Message, Store } from '../core';
 import { FRAME_SIZES } from '../core/framing';
@@ -151,8 +151,11 @@ export async function createLantern(
     items() {
       // Time passes without mutations: expire lazily so a stale flame is never shown. (Found by the property test.)
       store = settle(store, env.now(), priorityOf);
+      // The store's own total order (priority, then newest, then id), so urgent needs lead and same-second
+      // messages never swap places between renders.
+      const cmp = compareEntries(priorityOf);
       return [...store.values()]
-        .sort((a, b) => b.message.createdAt - a.message.createdAt || (a.message.id < b.message.id ? -1 : 1))
+        .sort((a, b) => cmp(a.message, b.message))
         .map((e) => toItem(e.message, e.env.hops, e.env.receivedAt));
     },
 

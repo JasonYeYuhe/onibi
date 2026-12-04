@@ -1,7 +1,6 @@
 {
   "lanterns.title": "ふたつの提灯",
   "lanterns.intro": "ひとつのタブに2台のスマホ。火を渡すのに通信は使いません。",
-  "lanterns.ghost.idle": "火を灯して「渡す」を押すと、もう1台へ歩いていきます。",
   "lanterns.ghost.running": "火が闇を渡っています。そのまま待ちましょう。",
   "lanterns.ghost.done": "届きました。逆向きも試せます。伝言板へも送れます。",
   "lanterns.ghost.failed": "火が消えました。スマホをもう少し近づけてから、もう一度「渡す」を押してください。",
@@ -79,8 +78,15 @@
   "lanterns.ghost.nothing": "先に火を灯すか、「訓練データを読み込む」を押してください。",
   "lanterns.write.open": "伝言を書く",
   "lanterns.write.close": "書くのをやめる",
-  "lanterns.count": "火が{n}つ入っています",
-  "lanterns.count.one": "火が1つ入っています",
-  "lanterns.count.zero": "まだ火がありません",
-  "lanterns.crossing": "火が{phone}へ渡っています。"
+  "lanterns.crossing": "火が{phone}へ渡っています。",
+  "lanterns.node": "ノードのアドレス",
+  "lanterns.road.hop": "これまでに渡った回数：{n}",
+  "lanterns.pass.scanningShort": "{have} / {total}",
+  "lanterns.list.titleCount": "このスマホの火：{n}件",
+  "lanterns.list.titleCount.one": "このスマホの火：1件",
+  "lanterns.ghost.load": "「訓練データを読み込む」を押すか、スマホで火を書いてください。",
+  "lanterns.ghost.pass": "スマホAが火を持っています。「スマホBへ渡す」を押してください。",
+  "lanterns.ghost.passB": "スマホBが火を持っています。「スマホAへ渡す」を押してください。",
+  "lanterns.ghost.doneSignal": "{phone}に届きました（1回経由）。次は「スマホAが電波の届く所に着いた」を押して、伝言板へ送りましょう。",
+  "lanterns.ghost.board": "伝言板に届きました。「伝言板を開く」を押して、onibi-demo を調べてみましょう。"
 }

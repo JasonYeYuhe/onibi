@@ -4,6 +4,9 @@ import { createLantern, DRILL_MAX_LIFETIME, type LanternEngine } from './engine'
 import type { CatchEvent } from './engine.types';
 import { fakeEnv } from './engine.testkit';
 import { loadDrillData } from './sampleData';
+import { kindLookup } from '../kinds/lookup';
+
+const priorityOf = (k: string) => kindLookup.byId(k)?.priority ?? 0;
 
 /** Feed all frames of A's current Pass to B and return B's final event. */
 function pass(a: LanternEngine, b: LanternEngine): CatchEvent {
@@ -225,5 +228,32 @@ describe('expiry', () => {
     await l.kindle({ kind: 'need', body: 'x' });
     env.t += 3 * 24 * 3600;
     expect(l.items()).toHaveLength(0);
+  });
+});
+
+describe('items order', () => {
+  it('lists by priority, then newest, then id: needs first, stable within one second', async () => {
+    const { l, env } = await make(41);
+    await l.kindle({ kind: 'safe', body: 'old safe' });
+    env.t += 5;
+    // Same second for the next three.
+    await l.kindle({ kind: 'notice', body: 'notice now' });
+    await l.kindle({ kind: 'safe', body: 'safe now' });
+    await l.kindle({ kind: 'need', body: 'need now' });
+    const first = l.items();
+    expect(first.map((i) => i.kind)).toEqual(['need', 'notice', 'safe', 'safe'].sort((a, b) => priorityOf(b) - priorityOf(a)));
+    expect(first[0]?.kind).toBe('need');
+    const safes = first.filter((i) => i.kind === 'safe').map((i) => i.text);
+    expect(safes).toEqual(['safe now', 'old safe']);
+    // Same input, same order every time.
+    expect(l.items().map((i) => i.id)).toEqual(first.map((i) => i.id));
+  });
+
+  it('the drill data shows both needs first, in any locale', async () => {
+    for (const locale of ['en', 'ja'] as const) {
+      const { l } = await make(locale === 'en' ? 42 : 43);
+      await loadDrillData(l, locale);
+      expect(l.items().slice(0, 2).map((i) => i.kind)).toEqual(['need', 'need']);
+    }
   });
 });
