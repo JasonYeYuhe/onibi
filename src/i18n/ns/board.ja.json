@@ -9,8 +9,7 @@
   "board.drillOnly": "この伝言板には訓練（DRILL）のお知らせだけが出ます。家族あての本物のメッセージは封印されたままです。",
   "board.realToo": "この伝言板には本物の公開お知らせも出ます。",
   "board.drill": "訓練",
-  "board.sealed.note": "封印されたメッセージはここでは読めません。下で合言葉を入力してください。",
-  "board.anon": "だれか",
+  "board.sealed.note": "封印された伝言はここでは読めません。上の合言葉を使ってください。",
   "board.from": "{name}さんより",
   "board.place.at": "{place}",
   "board.age.now": "たった今",
@@ -35,5 +34,11 @@
   "board.reply.rejected": "伝言板が返信を受け付けませんでした。この端末に保管し、もう一度試します。",
   "board.reply.empty": "先に少し書いてください。",
   "board.reply.tooLong": "長すぎます。短くしてください。",
-  "board.reply.failed": "返信を作れませんでした。もう一度試してください。"
+  "board.reply.failed": "返信を作れませんでした。もう一度試してください。",
+  "board.fromYou": "あなた（この端末）から",
+  "board.fromAnon": "名前なし",
+  "board.copies": "同じ伝言が{n}件",
+  "board.family.drillHint": "練習用の合言葉は「{word}」です。",
+  "board.otherLang.show": "ほかの言語の訓練のお知らせをあと{n}件見る",
+  "board.otherLang.hide": "ほかの言語のお知らせを隠す"
 }

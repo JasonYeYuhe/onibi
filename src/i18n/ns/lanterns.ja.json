@@ -8,7 +8,7 @@
   "lanterns.loadError": "提灯に火が入りませんでした。ページを読み込み直してください。",
   "lanterns.phone.a": "スマホA",
   "lanterns.phone.b": "スマホB",
-  "lanterns.mode.real": "本番",
+  "lanterns.mode.real": "通常",
   "lanterns.mode.drill": "訓練",
   "lanterns.drillSwitch": "訓練モード（練習用メッセージのみ）",
   "lanterns.form.kind": "種類",
@@ -88,5 +88,6 @@
   "lanterns.ghost.pass": "スマホAが火を持っています。「スマホBへ渡す」を押してください。",
   "lanterns.ghost.passB": "スマホBが火を持っています。「スマホAへ渡す」を押してください。",
   "lanterns.ghost.doneSignal": "{phone}に届きました（1回経由）。次は「スマホAが電波の届く所に着いた」を押して、伝言板へ送りましょう。",
-  "lanterns.ghost.board": "伝言板に届きました。「伝言板を開く」を押して、onibi-demo を調べてみましょう。"
+  "lanterns.ghost.board": "伝言板に届きました。「伝言板を開く」を押して、onibi-demo を調べてみましょう。",
+  "lanterns.list.deliveredReal": "伝言板に届け済み（訓練）"
 }

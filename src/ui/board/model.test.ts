@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGatewayClient } from '../../app/gatewayClient';
 import { bundleOf, makeServer, publicMessage, sealedMessage, TEST_ITERATIONS } from '../../app/gatewayTestkit';
-import { ageKey, ageOf, loadNotices, lookupFamily } from './model';
+import { ageKey, ageOf, groupSame, loadNotices, lookupFamily, scriptOf } from './model';
 
 const setup = (env: Record<string, string> = {}) => {
   const s = makeServer(env);
@@ -90,5 +90,27 @@ describe('age', () => {
     expect(ageOf(1_000_000, 1_000_000 - 200_000)).toEqual({ unit: 'days', n: 2 });
     expect(ageKey({ unit: 'hours', n: 2 })).toEqual({ key: 'board.age.hours', vars: { n: 2 } });
     expect(ageKey({ unit: 'now' })).toEqual({ key: 'board.age.now' });
+  });
+});
+
+describe('groupSame and scriptOf', () => {
+  const n = (id: string, text: string, createdAt: number, extra: Partial<{ name: string; place: string; drill: boolean; kind: string }> = {}) => ({
+    id, text, createdAt, kind: extra.kind ?? 'notice', name: extra.name ?? 'Drill Staff', place: extra.place ?? 'Gym', drill: extra.drill ?? true,
+  });
+
+  it('collapses identical copies into one, keeps the newest and counts them', () => {
+    const g = groupSame([n('a', 'Hot meals at 18:00.', 10), n('b', 'Hot meals at 18:00.', 30), n('c', 'Bridge closed.', 20), n('d', 'Hot meals at 18:00.', 5)]);
+    expect(g.map((x) => [x.item.id, x.count])).toEqual([['b', 3], ['c', 1]]);
+  });
+
+  it('keeps copies apart when anything visible differs', () => {
+    const g = groupSame([n('a', 'x', 1), n('b', 'x', 1, { place: 'Hall' }), n('c', 'x', 1, { name: 'Ken' }), n('d', 'x', 1, { drill: false }), n('e', 'x', 1, { kind: 'safe' })]);
+    expect(g).toHaveLength(5);
+  });
+
+  it('tells Japanese from English text', () => {
+    expect(scriptOf('18時から温かい食事があります。')).toBe('ja');
+    expect(scriptOf('ハロー')).toBe('ja');
+    expect(scriptOf('Hot meals at 18:00.')).toBe('en');
   });
 });

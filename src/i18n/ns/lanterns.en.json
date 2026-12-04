@@ -88,5 +88,6 @@
   "lanterns.ghost.pass": "Phone A holds the flames. Press Pass to Phone B.",
   "lanterns.ghost.passB": "Phone B holds the flames. Press Pass to Phone A.",
   "lanterns.ghost.doneSignal": "It arrived on {phone}: one hop. Next, press \"Phone A reaches signal\" to send it to the board.",
-  "lanterns.ghost.board": "It is on the board. Press Open the board, then look up onibi-demo."
+  "lanterns.ghost.board": "It is on the board. Press Open the board, then look up onibi-demo.",
+  "lanterns.list.deliveredReal": "Delivered to the board (drill)"
 }

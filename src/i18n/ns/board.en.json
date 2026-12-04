@@ -9,8 +9,7 @@
   "board.drillOnly": "This board shows practice notices (DRILL) only. Real messages to your family stay sealed.",
   "board.realToo": "This board also shows real public notices.",
   "board.drill": "DRILL",
-  "board.sealed.note": "Sealed messages cannot be read here. Use the family passphrase below.",
-  "board.anon": "Someone",
+  "board.sealed.note": "Sealed messages cannot be read here. Use the family passphrase above.",
   "board.from": "From {name}",
   "board.place.at": "at {place}",
   "board.age.now": "just now",
@@ -35,5 +34,11 @@
   "board.reply.rejected": "The board did not accept the reply. It is kept on this phone and will be tried again.",
   "board.reply.empty": "Write a few words first.",
   "board.reply.tooLong": "That is too long. Please shorten it.",
-  "board.reply.failed": "The reply could not be written. Please try again."
+  "board.reply.failed": "The reply could not be written. Please try again.",
+  "board.fromYou": "From you (this phone)",
+  "board.fromAnon": "No name given",
+  "board.copies": "same message {n} times",
+  "board.family.drillHint": "Practice: the drill passphrase is \"{word}\".",
+  "board.otherLang.show": "Show {n} more drill notices in the other language",
+  "board.otherLang.hide": "Hide notices in the other language"
 }

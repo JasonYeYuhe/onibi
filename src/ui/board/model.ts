@@ -100,3 +100,39 @@ export function ageOf(nowSeconds: number, createdAt: number): Age {
 export function ageKey(a: Age): { key: string; vars?: { n: number } } {
   return a.unit === 'now' ? { key: 'board.age.now' } : { key: `board.age.${a.unit}`, vars: { n: a.n } };
 }
+
+/** One card for many identical copies: the same words, kind, sender, place and drill flag. */
+export interface Grouped<T> {
+  item: T;
+  /** How many copies the board holds; 1 for a unique message. */
+  count: number;
+}
+
+/**
+ * Collapses copies with identical visible content, keeping the newest. Each run of the demo uploads the same
+ * drill notices again with new ids (they are new signed messages), so without this the board fills with repeats.
+ * Display only: nothing is removed from the board or the store. Input order is kept for the first copy seen.
+ */
+export function groupSame<T extends { id: string; kind: string; text: string; name: string | null; createdAt: number; place?: string | null; drill?: boolean }>(
+  list: readonly T[],
+): Grouped<T>[] {
+  const out = new Map<string, Grouped<T>>();
+  for (const m of list) {
+    const key = JSON.stringify([m.kind, m.text, m.name, m.place ?? null, m.drill ?? false]);
+    const g = out.get(key);
+    if (!g) out.set(key, { item: m, count: 1 });
+    else {
+      g.count++;
+      if (m.createdAt > g.item.createdAt) g.item = m;
+    }
+  }
+  return [...out.values()];
+}
+
+/**
+ * The script a text is written in: 'ja' when it holds kana or kanji, else 'en'. Used only to put drill notices in the
+ * reader's language first; real messages are never hidden by language.
+ */
+export function scriptOf(text: string): 'ja' | 'en' {
+  return /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/u.test(text) ? 'ja' : 'en';
+}

@@ -110,7 +110,7 @@ function KindIcon({ path, kind }: { path: string; kind: string }) {
   );
 }
 
-function ItemRow({ item, locale, fresh }: { item: LanternItem; locale: Locale; fresh: boolean }) {
+function ItemRow({ item, locale, fresh, real }: { item: LanternItem; locale: Locale; fresh: boolean; real: boolean }) {
   const kind = kindById(item.kind);
   const [opened, setOpened] = useState<string | null>(null);
   const text = item.sealed ? opened : item.text;
@@ -127,7 +127,7 @@ function ItemRow({ item, locale, fresh }: { item: LanternItem; locale: Locale; f
           {/* On a narrow phone the line keeps what changes in a pass (new, hops); the rest stays for screen readers. */}
           <span className="max-sm:sr-only">{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
           <span>{tn('lanterns.list.hops', item.hops)}</span>
-          <span className="max-sm:sr-only">{item.delivered ? t('lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
+          <span className="max-sm:sr-only">{item.delivered ? t(real ? 'lanterns.list.deliveredReal' : 'lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
         </p>
       </div>
     </li>
@@ -192,10 +192,12 @@ function Viewfinder({ reduced }: { reduced: boolean }) {
 }
 
 function Phone({
-  side, address, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary, anchor,
+  side, address, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary, anchor, realIds,
 }: {
   side: Side;
   address: string;
+  /** Flames this phone really delivered to the live board (not the simulated strip). */
+  realIds: ReadonlySet<string>;
   phase: Phase;
   shown: QrMatrix | null;
   busy: boolean;
@@ -315,7 +317,7 @@ function Phone({
           ) : (
             <ul className="flex flex-col gap-2">
               {shownItems.map((i) => (
-                <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} />
+                <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} real={realIds.has(i.id)} />
               ))}
             </ul>
           )}
@@ -435,8 +437,8 @@ function RealBody({
   lanterns: Record<Side, Lantern>;
   client: GatewayClient;
   onUnreachable: (v: boolean) => void;
-  /** Called once the real board has answered after an upload. */
-  onBoard: () => void;
+  /** Called after an upload the board acknowledged, with the ids it newly marked delivered. */
+  onBoard: (ids: string[]) => void;
   /** The gateway action is the next step, so Phone A's button is the primary one. */
   primary: boolean;
 }) {
@@ -444,12 +446,15 @@ function RealBody({
   const [running, setRunning] = useState<Side | null>(null);
   const [status, setStatus] = useState<string>('');
   const [notices, setNotices] = useState<Notice[] | null>(null);
+  const [synced, setSynced] = useState(false);
 
   async function findSignal(side: Side) {
     if (running) return;
     setRunning(side);
     try {
-      const s = await syncLantern(lanterns[side], client);
+      const lantern = lanterns[side];
+      const before = new Set(lantern.items().filter((i) => i.delivered).map((i) => i.id));
+      const s = await syncLantern(lantern, client);
       if (s.state === 'offline' || (s.state === 'error' && s.error.kind !== 'http')) {
         onUnreachable(true);
         setStatus(t('lanterns.real.unreachable'));
@@ -458,11 +463,12 @@ function RealBody({
       onUnreachable(false);
       const m = syncMessage(s);
       setStatus(t(m.key, m.vars));
+      onBoard(lantern.items().filter((i) => i.delivered && !before.has(i.id)).map((i) => i.id));
+      // The upload is done: free the buttons now. Reading the board back can take a moment on a full board.
+      setRunning(null);
+      setSynced(true);
       const board = await loadNotices(client);
-      if (board.status === 'ok') {
-        setNotices(board.notices);
-        onBoard();
-      }
+      if (board.status === 'ok') setNotices(board.notices);
       else if (board.status === 'offline') {
         onUnreachable(true);
         setStatus(t('lanterns.real.unreachable'));
@@ -479,12 +485,12 @@ function RealBody({
     <div className="flex flex-col gap-2">
       <p className="text-sm text-bone/70">{t('lanterns.real.note')}</p>
       {(['a', 'b'] as const).map((side) => (
-        <Button key={side} variant={primary && notices === null && side === 'a' ? 'primary' : 'quiet'} disabled={running !== null} aria-disabled={running !== null} onClick={() => void findSignal(side)}>
+        <Button key={side} variant={primary && !synced && side === 'a' ? 'primary' : 'quiet'} disabled={running !== null} aria-disabled={running !== null} onClick={() => void findSignal(side)}>
           {running === side ? t('lanterns.real.running') : t(`lanterns.real.find.${side}`)}
         </Button>
       ))}
       <p role="status" className="min-h-6 text-sm">{status}</p>
-      {notices !== null && <ButtonLink variant={primary ? 'primary' : 'quiet'} href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
+      {synced && <ButtonLink variant={primary ? 'primary' : 'quiet'} href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         {t('lanterns.board.title')}
         <span className="rounded-md border border-fire/60 px-2 font-mono text-xs">{t('lanterns.board.real')}</span>
@@ -510,7 +516,7 @@ function RealBody({
           })}
         </ul>
       )}
-      {notices === null && <ButtonLink variant="quiet" href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
+      {!synced && <ButtonLink variant="quiet" href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
     </div>
   );
 }
@@ -523,7 +529,7 @@ function GatewayStrip({
   drill: boolean;
   client: GatewayClient;
   primary: boolean;
-  onBoard: () => void;
+  onBoard: (ids: string[]) => void;
   drillSwitch: ReactNode;
 }) {
   const real = drill && !gateway;
@@ -636,6 +642,7 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
   const holder: Side = counts.a === 0 && counts.b > 0 ? 'b' : 'a';
   const [passed, setPassed] = useState(false);
   const [onBoard, setOnBoard] = useState(false);
+  const [realIds, setRealIds] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
     if (phase.kind === 'done') setPassed(true);
   }, [phase.kind]);
@@ -692,7 +699,7 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
             <NightTown />
             {(['a', 'b'] as const).map((side) => (
               <LanternProvider key={side} lantern={lanterns[side]}>
-                <Phone side={side} address={lanterns[side].identity.address} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === holder} anchor={anchors[side]} />
+                <Phone side={side} address={lanterns[side].identity.address} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === holder} anchor={anchors[side]} realIds={realIds} />
               </LanternProvider>
             ))}
             <div className="relative col-span-2 min-w-0 rounded-2xl bg-night lg:col-span-1">
@@ -702,7 +709,10 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
                 drill={drill}
                 client={realClient}
                 primary={step === 'signal'}
-                onBoard={() => setOnBoard(true)}
+                onBoard={(ids) => {
+                  setOnBoard(true);
+                  if (ids.length) setRealIds((prev) => new Set([...prev, ...ids]));
+                }}
                 drillSwitch={
                   <label htmlFor={drillId} className="flex min-h-12 items-center gap-3 text-sm">
                     <input id={drillId} type="checkbox" role="switch" className="size-6 shrink-0 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
