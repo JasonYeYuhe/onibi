@@ -1,6 +1,6 @@
 // Two Lanterns: two virtual phones in one tab. A pass runs the real path: frames -> QR pixels -> production
 // decoder -> the other lantern's catcher. See exchange.ts.
-import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, type FormEvent, type RefObject } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { createGatewayClient, type GatewayClient } from '../../app/gatewayClient';
 import { hrefFor } from '../../app/router';
 import { syncLantern, syncMessage } from '../../app/sync';
@@ -19,7 +19,7 @@ import { Card } from '../Card';
 import { Flame } from '../Flame';
 import { SealedUnlock } from '../components/FlameCard';
 import { Ghost, type GhostMood } from '../Ghost';
-import { CrossingFlame, LanternArt, NightTown } from './LanternArt';
+import { LanternArt, NightTown, Road } from './LanternArt';
 import { createBrowserIO, sharedDecoder } from './browserIO';
 import { DEMO_PASSPHRASE, loadDemoDrill } from './demoDrill';
 import { runExchange } from './exchange';
@@ -124,9 +124,10 @@ function ItemRow({ item, locale, fresh }: { item: LanternItem; locale: Locale; f
         <p className="mt-1 flex flex-wrap gap-x-2 font-mono text-xs text-bone/70">
           {fresh && <span className="text-fire">{t('lanterns.list.new')}</span>}
           {item.drill && <span>{t('lanterns.mode.drill')}</span>}
-          <span>{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
+          {/* On a narrow phone the line keeps what changes in a pass (new, hops); the rest stays for screen readers. */}
+          <span className="max-sm:sr-only">{item.mine ? t('lanterns.list.mine') : t('lanterns.list.carried')}</span>
           <span>{tn('lanterns.list.hops', item.hops)}</span>
-          <span>{item.delivered ? t('lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
+          <span className="max-sm:sr-only">{item.delivered ? t('lanterns.list.delivered') : t('lanterns.list.waiting')}</span>
         </p>
       </div>
     </li>
@@ -184,16 +185,17 @@ function KindleForm({ locale }: { locale: Locale }) {
 
 function Viewfinder({ reduced }: { reduced: boolean }) {
   return (
-    <div className="relative h-24 overflow-hidden rounded-xl border-2 border-dashed border-fire/60" aria-hidden="true">
+    <div className="relative h-16 overflow-hidden sm:h-24 rounded-xl border-2 border-dashed border-fire/60" aria-hidden="true">
       {!reduced && <div className="onibi-sweep absolute inset-x-0 top-0 h-1 bg-fire shadow-[0_0_12px_var(--color-fire)]" />}
     </div>
   );
 }
 
 function Phone({
-  side, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary, anchor,
+  side, address, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary, anchor,
 }: {
   side: Side;
+  address: string;
   phase: Phase;
   shown: QrMatrix | null;
   busy: boolean;
@@ -217,33 +219,39 @@ function Phone({
   const formId = useId();
   const headId = useId();
   const [writing, setWriting] = useState(false);
-  // While a pass is arriving, the lantern keeps its old light until the flame has crossed.
-  const [held, setHeld] = useState<number | null>(null);
-  const count = items.length;
-  useEffect(() => setHeld(receiving ? (h) => h ?? count : null), [receiving, count]);
-  const shownCount = held ?? count;
-  const lit = shownCount > 0;
+  // While a pass is arriving, the phone keeps what it held until the flame has crossed: nothing looks delivered early.
+  const [held, setHeld] = useState<LanternItem[] | null>(null);
+  useEffect(() => setHeld(receiving ? (h) => h ?? items : null), [receiving, items]);
+  const shownItems = held ?? items;
+  const lit = shownItems.length > 0;
 
   return (
     // A phone: a dark body with a speaker slot; its screen is lit only by the lantern at the top.
-    <section aria-labelledby={headId} className="relative min-w-0 rounded-[2rem] border-2 border-[#262c34] bg-[#0d1116] p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:p-2.5">
-      <div className="mx-auto mb-1 mt-1 h-1.5 w-12 rounded-full bg-[#262c34]" aria-hidden="true" />
+    <section aria-labelledby={headId} className={`relative min-w-0 rounded-[1.75rem] border-2 border-[#262c34] bg-[#0d1116] p-1 shadow-[0_20px_60px_rgba(0,0,0,0.6)] sm:rounded-[2rem] sm:p-2.5 ${receiving ? 'onibi-rx' : ''}`}>
+      <div className="mx-auto mb-1 mt-1 h-1.5 w-10 rounded-full bg-[#262c34]" aria-hidden="true" />
       <div
-        className="flex min-w-0 flex-col gap-3 rounded-[1.6rem] px-2 pb-3 pt-2 transition-[background] duration-700 sm:px-3"
+        className="flex min-w-0 flex-col gap-2 rounded-[1.5rem] px-2 pb-3 pt-1 transition-[background] duration-700 sm:gap-3 sm:px-3 sm:pt-2"
         style={{ background: lit ? 'radial-gradient(ellipse 90% 45% at 50% 8%, rgba(242,227,194,0.16), rgba(11,15,20,0) 70%), #0a0d12' : '#0a0d12' }}
       >
         <LanternArt ref={anchor} lit={lit} side={side} />
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center">
-          <h3 id={headId} className="text-lg font-semibold">{t(PHONES[side])}</h3>
-          <ModeBadge drill={settings.drill} />
+        <div className="flex flex-col items-center text-center">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <h3 id={headId} className="text-lg font-semibold leading-tight">{t(PHONES[side])}</h3>
+            <ModeBadge drill={settings.drill} />
+          </div>
+          {/* A FidoNet-style node address, as on a 1980s BBS. Flavour only, never used for trust. */}
+          <p className="font-mono text-xs text-fire/90">
+            <span className="sr-only">{t('lanterns.node')} </span>
+            {address}
+          </p>
         </div>
-        <p className="text-center font-mono text-xs text-bone/80">
-          {shownCount === 0 ? t('lanterns.count.zero') : tn('lanterns.count', shownCount)}
-        </p>
 
         {sending && phase.kind === 'running' && (
           <div className="flex flex-col gap-2">
-            {shown && <QrView matrix={shown} alt={t('lanterns.pass.qrAlt', { frame: phase.frame, frames: phase.frames })} />}
+            {/* Uses the screen's side padding too, so the code gets one more whole pixel per module on a phone. */}
+            <div className="-mx-2 sm:mx-0">
+              {shown && <QrView matrix={shown} alt={t('lanterns.pass.qrAlt', { frame: phase.frame, frames: phase.frames })} />}
+            </div>
             <p role="status" className="text-center font-mono text-sm">
               {t('lanterns.pass.sending', { frame: phase.frame, frames: phase.frames })}
             </p>
@@ -252,19 +260,25 @@ function Phone({
         {receiving && phase.kind === 'running' && (
           <div className="flex flex-col gap-2">
             <Viewfinder reduced={reduced} />
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Flame progress={flameProgress(phase)} size={40} decorative />
-              <p role="status" className="min-w-0 text-sm">
-                {phase.total > 0 ? t('lanterns.pass.scanning', { have: phase.have, total: phase.total }) : t('lanterns.pass.scanningStart')}
+            <div className="flex flex-wrap items-center justify-center gap-x-2">
+              <Flame progress={flameProgress(phase)} size={32} decorative />
+              <p role="status" className="min-w-0 text-center text-sm">
+                {/* The full sentence for screen readers and wide screens; a short count where the phone is narrow. */}
+                <span className="max-sm:sr-only">
+                  {phase.total > 0 ? t('lanterns.pass.scanning', { have: phase.have, total: phase.total }) : t('lanterns.pass.scanningStart')}
+                </span>
+                <span className="font-mono text-base sm:hidden" aria-hidden="true">
+                  {phase.total > 0 ? t('lanterns.pass.scanningShort', { have: phase.have, total: phase.total }) : '…'}
+                </span>
                 {reduced && <span className="block">{t('lanterns.crossing', { phone: t(PHONES[side]) })}</span>}
               </p>
             </div>
           </div>
         )}
         {done && (
-          <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl border border-fire/40 p-2" role="status">
-            <Flame progress={1} size={40} decorative />
-            <p className="min-w-0 text-sm">
+          <div className="flex items-center gap-2 rounded-xl border border-fire/40 px-2 py-1" role="status">
+            <span className="max-sm:hidden"><Flame progress={1} size={28} decorative /></span>
+            <p className="min-w-0 text-sm leading-snug">
               {tn('lanterns.pass.caught', done.added)}
               {done.known > 0 && ` ${t('lanterns.pass.known', { n: done.known })}`}
               {done.rejected > 0 && ` ${tn('lanterns.pass.rejected', done.rejected)}`}
@@ -279,7 +293,7 @@ function Phone({
 
         <Button
           variant={primary ? 'primary' : 'quiet'}
-          className={`px-3 ${primary ? 'shadow-[0_0_24px_rgba(127,224,200,0.35)]' : ''}`}
+          className={`onibi-rx-hide px-2! leading-tight max-sm:text-sm ${primary ? 'shadow-[0_0_24px_rgba(127,224,200,0.35)]' : ''}`}
           disabled={running || busy || bothEmpty}
           aria-disabled={running || busy || bothEmpty}
           aria-describedby={bothEmpty && side === 'a' ? hintId : undefined}
@@ -293,23 +307,26 @@ function Phone({
           </p>
         )}
 
-        <Button variant="quiet" className="px-3 text-sm" aria-expanded={writing} aria-controls={formId} onClick={() => setWriting((w) => !w)}>
+        {/* The flames come right after the one action, so what a phone holds is on the first screen. */}
+        <div className="onibi-rx-hide flex flex-col gap-2">
+          <h4 className="text-sm font-semibold">{tn('lanterns.list.titleCount', shownItems.length)}</h4>
+          {shownItems.length === 0 ? (
+            <p className="text-sm text-bone/70">{t('lanterns.list.empty')}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {shownItems.map((i) => (
+                <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} />
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <Button variant="quiet" className="onibi-rx-hide px-2! text-sm" aria-expanded={writing} aria-controls={formId} onClick={() => setWriting((w) => !w)}>
           {writing ? t('lanterns.write.close') : t('lanterns.write.open')}
         </Button>
         <div id={formId} hidden={!writing}>
           {writing && <KindleForm locale={locale} />}
         </div>
-
-        <h4 className="text-sm font-semibold">{t('lanterns.list.title')}</h4>
-        {items.length === 0 ? (
-          <p className="text-sm text-bone/70">{t('lanterns.list.empty')}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {items.map((i) => (
-              <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} />
-            ))}
-          </ul>
-        )}
       </div>
     </section>
   );
@@ -413,11 +430,13 @@ function SimulatedBody({ lanterns, gateway }: { lanterns: Record<Side, Lantern>;
 
 /** One press, one upload: a phone "finds signal" and syncs its pending DRILL flames with the real gateway. */
 function RealBody({
-  lanterns, client, onUnreachable, primary,
+  lanterns, client, onUnreachable, primary, onBoard,
 }: {
   lanterns: Record<Side, Lantern>;
   client: GatewayClient;
   onUnreachable: (v: boolean) => void;
+  /** Called once the real board has answered after an upload. */
+  onBoard: () => void;
   /** The gateway action is the next step, so Phone A's button is the primary one. */
   primary: boolean;
 }) {
@@ -440,7 +459,10 @@ function RealBody({
       const m = syncMessage(s);
       setStatus(t(m.key, m.vars));
       const board = await loadNotices(client);
-      if (board.status === 'ok') setNotices(board.notices);
+      if (board.status === 'ok') {
+        setNotices(board.notices);
+        onBoard();
+      }
       else if (board.status === 'offline') {
         onUnreachable(true);
         setStatus(t('lanterns.real.unreachable'));
@@ -494,20 +516,23 @@ function RealBody({
 }
 
 function GatewayStrip({
-  lanterns, gateway, drill, client, primary,
+  lanterns, gateway, drill, client, primary, onBoard, drillSwitch,
 }: {
   lanterns: Record<Side, Lantern>;
   gateway?: GatewayPort;
   drill: boolean;
   client: GatewayClient;
   primary: boolean;
+  onBoard: () => void;
+  drillSwitch: ReactNode;
 }) {
   const real = drill && !gateway;
   const [unreachable, setUnreachable] = useState(false);
   return (
     <Card title={t('lanterns.gateway.title')}>
       <div className="flex flex-col gap-3">
-        {real && <RealBody lanterns={lanterns} client={client} onUnreachable={setUnreachable} primary={primary} />}
+        {drillSwitch}
+        {real && <RealBody lanterns={lanterns} client={client} onUnreachable={setUnreachable} primary={primary} onBoard={onBoard} />}
         {(!real || unreachable) && <SimulatedBody lanterns={lanterns} gateway={gateway} />}
         {!gateway && (!real || unreachable) && <p className="text-sm">{t('lanterns.gateway.why')}</p>}
         {!gateway && !real && <ButtonLink variant="quiet" href={hrefFor('board')}>{t('lanterns.real.openBoard')}</ButtonLink>}
@@ -519,19 +544,25 @@ function GatewayStrip({
 
 // ---- the section ----------------------------------------------------------------------------------------
 
-const MOOD: Record<string, GhostMood> = { idle: 'calm', running: 'calm', done: 'happy', failed: 'worried', nothing: 'calm' };
+const MOOD: Record<string, GhostMood> = { running: 'calm', done: 'happy', doneSignal: 'happy', board: 'happy', failed: 'worried' };
 
-/** True while neither phone holds any flame. */
-function useBothEmpty(lanterns: Record<Side, Lantern> | null): boolean {
-  return useSyncExternalStore(
+/** How many flames each phone holds, and the most hops any flame has walked. As a string so the snapshot is stable. */
+function useCounts(lanterns: Record<Side, Lantern> | null): { a: number; b: number; hops: number } {
+  const key = useSyncExternalStore(
     (cb) => {
       if (!lanterns) return () => {};
       const offs = [lanterns.a.subscribe(cb), lanterns.b.subscribe(cb)];
       return () => offs.forEach((off) => off());
     },
-    () => (lanterns ? lanterns.a.items().length === 0 && lanterns.b.items().length === 0 : true),
-    () => true,
+    () => {
+      if (!lanterns) return '0 0 0';
+      const [a, b] = [lanterns.a.items(), lanterns.b.items()];
+      return `${a.length} ${b.length} ${Math.max(0, ...a.map((i) => i.hops), ...b.map((i) => i.hops))}`;
+    },
+    () => '0 0 0',
   );
+  const [a = 0, b = 0, hops = 0] = key.split(' ').map(Number);
+  return { a, b, hops };
 }
 
 export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort; client?: GatewayClient }) {
@@ -561,6 +592,7 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
 
   async function pass(from: Side) {
     if (!lanterns || busy || phase.kind === 'running') return;
+    setOnBoard(false);
     setBusy(true);
     const ac = new AbortController();
     abort.current = ac;
@@ -598,14 +630,31 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
     setDrillNote(tn('lanterns.drill.loaded', n));
   }
 
-  const bothEmpty = useBothEmpty(lanterns);
+  const counts = useCounts(lanterns);
+  const bothEmpty = counts.a === 0 && counts.b === 0;
+  // The phone that holds flames is the one to pass from (Phone A unless only B has any).
+  const holder: Side = counts.a === 0 && counts.b > 0 ? 'b' : 'a';
   const [passed, setPassed] = useState(false);
+  const [onBoard, setOnBoard] = useState(false);
   useEffect(() => {
     if (phase.kind === 'done') setPassed(true);
   }, [phase.kind]);
+  // The HOP counter ticks only once the flame has landed, never while it is still on the road.
+  const [hops, setHops] = useState(0);
+  useEffect(() => {
+    if (phase.kind !== 'running') setHops(counts.hops);
+  }, [phase.kind, counts.hops]);
   // The one mint button follows the step: load data, then pass, then reach signal.
   const step: 'load' | 'pass' | 'signal' = bothEmpty ? 'load' : passed ? 'signal' : 'pass';
-  const ghostKey = phase.kind === 'failed' && phase.reason === 'nothing' ? 'nothing' : phase.kind;
+  // The guide says the next step in one line, whatever the step.
+  const ghostKey =
+    phase.kind === 'running' ? 'running'
+    : phase.kind === 'failed' ? (phase.reason === 'nothing' ? 'nothing' : 'failed')
+    : onBoard ? 'board'
+    : phase.kind === 'done' ? (drill && !gateway ? 'doneSignal' : 'done')
+    : bothEmpty ? 'load'
+    : holder === 'a' ? 'pass' : 'passB';
+  const ghostVars = phase.kind === 'done' ? { phone: t(PHONES[other(phase.from)]) } : undefined;
 
   const stage = useRef<HTMLDivElement>(null);
   const anchorA = useRef<HTMLDivElement>(null);
@@ -626,7 +675,7 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
           <p className="text-sm text-bone/80">{t('lanterns.intro')}</p>
         </div>
         <div className="lg:flex-1">
-          <Ghost mood={MOOD[ghostKey] ?? 'calm'} line={t(`lanterns.ghost.${ghostKey}`)} size="small" />
+          <Ghost mood={MOOD[ghostKey] ?? 'calm'} line={t(`lanterns.ghost.${ghostKey}`, ghostVars)} size="small" live />
         </div>
       </div>
 
@@ -634,27 +683,35 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
       {!lanterns && !loadError && <p role="status">{t('lanterns.loading')}</p>}
       {lanterns && (
         <>
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-4">
-              <Button variant={step === 'load' ? 'primary' : 'quiet'} className={step === 'load' ? 'shadow-[0_0_24px_rgba(127,224,200,0.35)]' : ''} onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
-              <label htmlFor={drillId} className="flex min-h-12 items-center gap-3 text-sm">
-                <input id={drillId} type="checkbox" role="switch" className="size-6 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
-                <span>{t('lanterns.drillSwitch')}</span>
-              </label>
-            </div>
-            <p role="status" className="min-h-6 text-sm">{drillNote}</p>
+          <div className="flex items-center gap-x-4">
+            <Button variant={step === 'load' ? 'primary' : 'quiet'} className={`shrink-0 ${step === 'load' ? 'shadow-[0_0_24px_rgba(127,224,200,0.35)]' : ''}`} onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
+            <p role="status" className="min-w-0 text-sm text-bone/90">{drillNote}</p>
           </div>
-          <div ref={stage} data-sending={sendingSide} className="onibi-stage relative grid items-start gap-x-3 gap-y-4 sm:gap-x-10 lg:gap-x-20">
+          {/* Top padding leaves room for the road's crest and the HOP counter above the phones. */}
+          <div ref={stage} data-sending={sendingSide} className="onibi-stage relative grid items-start gap-x-3 gap-y-4 pt-16 sm:gap-x-10 sm:pt-24 lg:gap-x-20">
             <NightTown />
             {(['a', 'b'] as const).map((side) => (
               <LanternProvider key={side} lantern={lanterns[side]}>
-                <Phone side={side} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === 'a'} anchor={anchors[side]} />
+                <Phone side={side} address={lanterns[side].identity.address} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === holder} anchor={anchors[side]} />
               </LanternProvider>
             ))}
             <div className="relative col-span-2 min-w-0 rounded-2xl bg-night lg:col-span-1">
-              <GatewayStrip lanterns={lanterns} gateway={gateway} drill={drill} client={realClient} primary={step === 'signal'} />
+              <GatewayStrip
+                lanterns={lanterns}
+                gateway={gateway}
+                drill={drill}
+                client={realClient}
+                primary={step === 'signal'}
+                onBoard={() => setOnBoard(true)}
+                drillSwitch={
+                  <label htmlFor={drillId} className="flex min-h-12 items-center gap-3 text-sm">
+                    <input id={drillId} type="checkbox" role="switch" className="size-6 shrink-0 accent-fire" checked={drill} onChange={(e) => void setBothDrill(e.target.checked)} />
+                    <span>{t('lanterns.drillSwitch')}</span>
+                  </label>
+                }
+              />
             </div>
-            {!reduced && <CrossingFlame phase={phase} anchors={anchors} stage={stage} />}
+            <Road phase={phase} anchors={anchors} stage={stage} hops={hops} reduced={reduced} label={t('lanterns.road.hop', { n: hops })} />
           </div>
         </>
       )}

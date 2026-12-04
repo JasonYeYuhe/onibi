@@ -1,7 +1,6 @@
 {
   "lanterns.title": "Two Lanterns",
   "lanterns.intro": "Two phones in one tab. No network is used to pass a flame.",
-  "lanterns.ghost.idle": "Write a flame, press Pass, and watch it walk to the other phone.",
   "lanterns.ghost.running": "The flame is crossing the dark. Hold still.",
   "lanterns.ghost.done": "It arrived. Try the other direction, or send it to the board.",
   "lanterns.ghost.failed": "The flame flickered out. Hold the phones a little closer, then press Pass.",
@@ -79,8 +78,15 @@
   "lanterns.ghost.nothing": "Kindle a flame first, or press Load drill data.",
   "lanterns.write.open": "Write a flame",
   "lanterns.write.close": "Close the form",
-  "lanterns.count": "{n} flames inside",
-  "lanterns.count.one": "1 flame inside",
-  "lanterns.count.zero": "Unlit: no flames yet",
-  "lanterns.crossing": "The flame is crossing to {phone}."
+  "lanterns.crossing": "The flame is crossing to {phone}.",
+  "lanterns.node": "Node address",
+  "lanterns.road.hop": "Hops walked so far: {n}",
+  "lanterns.pass.scanningShort": "{have} / {total}",
+  "lanterns.list.titleCount": "{n} flames on this phone",
+  "lanterns.list.titleCount.one": "1 flame on this phone",
+  "lanterns.ghost.load": "Press Load drill data, or write your own flame on a phone.",
+  "lanterns.ghost.pass": "Phone A holds the flames. Press Pass to Phone B.",
+  "lanterns.ghost.passB": "Phone B holds the flames. Press Pass to Phone A.",
+  "lanterns.ghost.doneSignal": "It arrived on {phone}: one hop. Next, press \"Phone A reaches signal\" to send it to the board.",
+  "lanterns.ghost.board": "It is on the board. Press Open the board, then look up onibi-demo."
 }

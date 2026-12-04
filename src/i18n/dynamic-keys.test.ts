@@ -35,7 +35,7 @@ const groups: [string, string[]][] = [
   ['ghost', ghostRoutes],
   ['route', ['landing', 'lantern', 'kindle', 'pass', 'catch', 'board', 'about', 'settings'].map((r) => `${r}.title`)],
   ['nav', ['landing', 'lantern', 'kindle', 'pass', 'catch', 'board', 'about', 'settings']],
-  ['lanterns.ghost', ['idle', 'running', 'done', 'failed', 'nothing']],
+  ['lanterns.ghost', ['load', 'pass', 'passB', 'running', 'done', 'doneSignal', 'board', 'failed', 'nothing']],
 ];
 
 describe('dynamic i18n keys', () => {

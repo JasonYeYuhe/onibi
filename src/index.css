@@ -71,14 +71,24 @@ body { background: var(--color-night); color: var(--color-bone); font-family: va
 /* Two Lanterns stage. On a narrow screen the sending phone leans in so its QR code can be shown bigger. */
 .onibi-stage { grid-template-columns: 1fr 1fr; transition: grid-template-columns 0.5s ease; }
 @media (max-width: 1023px) {
-  .onibi-stage[data-sending="a"] { grid-template-columns: 7fr 3fr; }
-  .onibi-stage[data-sending="b"] { grid-template-columns: 3fr 7fr; }
+  .onibi-stage[data-sending="a"] { grid-template-columns: 2fr 1fr; }
+  .onibi-stage[data-sending="b"] { grid-template-columns: 1fr 2fr; }
 }
+/* On a phone-sized screen the receiving phone, now narrow, shows only its lantern, name and the catch in progress. */
+@media (max-width: 639px) {
+  .onibi-rx .onibi-rx-hide { display: none; }
+}
+@keyframes onibi-tick {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.onibi-tick { animation: onibi-tick 0.6s ease-out; }
 @media (min-width: 1024px) {
   .onibi-stage { grid-template-columns: 1fr 1fr 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .onibi-flicker, .onibi-drift, .onibi-glow, .onibi-settle, .onibi-fade { animation: none; }
+  .onibi-flicker, .onibi-drift, .onibi-glow, .onibi-settle, .onibi-fade, .onibi-tick { animation: none; }
   .onibi-stage { transition: none; }
 }

@@ -44,6 +44,12 @@ describe('engine properties', () => {
             const items = l.items();
             if (items.length > LIMITS.storeCapacity) throw new Error('over capacity');
             for (const i of items) if (i.expiresAt <= env.t) throw new Error('expired entry kept');
+            // The list follows the store's total order: priority desc, createdAt desc, id asc.
+            for (let k = 1; k < items.length; k++) {
+              const [p, q] = [items[k - 1]!, items[k]!];
+              const dp = (kindLookup.byId(p.kind)?.priority ?? 0) - (kindLookup.byId(q.kind)?.priority ?? 0);
+              if (dp < 0 || (dp === 0 && (p.createdAt < q.createdAt || (p.createdAt === q.createdAt && p.id > q.id)))) throw new Error('list out of order');
+            }
           }
         }
         // The saved form must hold only fully verified messages.
