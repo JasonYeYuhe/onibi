@@ -102,13 +102,13 @@ Full description with a worked example: [docs/protocol.md](docs/protocol.md).
 
 ## Tests
 
-Counts, produced on 2026-12-04 at commit `6a618bd`:
+Counts, produced on 2026-12-05 on the Pass-order fix (PR #18):
 
 | Command | Result |
 |---|---|
-| `npm test` (Vitest) | 270 passed, 7 skipped, in 34 test files that ran (35 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
+| `npm test` (Vitest) | 280 passed, 7 skipped, in 35 test files that ran (36 files, 1 skipped). The skipped 7 are the Vercel Blob store contract tests, which need a Blob token. |
 | property tests: `npx vitest run --reporter=json --outputFile=out.json`, counting the passed cases in files named `*.pbt.test.ts` | 9 files, 76 passing test cases (30 of them are the per-kind cases of P15). fast-check runs 100 inputs per property unless a test sets `numRuns`. |
-| `npm run build && npm run test:e2e` (Playwright, Chromium) | 24 tests in 6 files, all passing (2026-12-04). |
+| `npm run build && npm run test:e2e` (Playwright, Chromium) | 24 tests in 6 files, all passing (2026-12-05). |
 | `npm run typecheck`, `npm run lint` | clean |
 | kinds in `src/kinds/registry.ts` | 5: `safe`, `need`, `notice`, `reply`, `roadclosed` |
 | `.kiro/` | 4 custom agents (`protocol-auditor`, `a11y-i18n-reviewer`, `demo-director`, `onibi-builder`), 6 hook files plus the `hooks` block in `onibi-builder.json`, 7 steering files, 3 specs and 5 kind specs plus a template, 45 of 45 spec tasks ticked |

@@ -3,9 +3,9 @@
 import {
   LIMITS, createMessage, createReassembler, decodeBundle, decodeMessage, deriveFamilyKeys, encodeBundle, encodeMessage,
   FRAME_PAYLOAD_MAX, frameToText, identityFromSeed, ingest, ingestFromBundle, open, selectBundle, seal,
-  settle, splitFrames, emptyStore, compareEntries,
+  settle, splitFrames, emptyStore, compareEntries, entrySize, MAX_ENTRIES,
 } from '../core';
-import type { Identity, Message, Store } from '../core';
+import type { Bundle, Identity, Message, Store, StoreEntry } from '../core';
 import { FRAME_SIZES } from '../core/framing';
 import { kindLookup } from '../kinds/lookup';
 import type {
@@ -92,6 +92,32 @@ export async function createLantern(
     mine: hexEq(m.publicKey, identity.publicKey),
     delivered: delivered.has(m.id),
   });
+  /**
+   * What is not on the board yet goes first: flames written here, then flames caught from another phone. What came
+   * from the board or was delivered to it fills the space left. Each group keeps the core total order (priority,
+   * newest, id), so needs lead inside a group. Without this, sealed replies pulled from the board (priority 60)
+   * filled the whole Pass and a `safe` (50) written a moment later was left out (outside check, 5 December 2026).
+   */
+  const selectGrouped = (budget: number, includeOnBoard: boolean): Bundle => {
+    const now = env.now();
+    const groups: Map<string, StoreEntry>[] = [new Map(), new Map(), new Map()];
+    for (const [id, e] of store) {
+      const g = delivered.has(id) ? 2 : hexEq(e.message.publicKey, identity.publicKey) ? 0 : 1;
+      if (g < 2 || includeOnBoard) groups[g]!.set(id, e);
+    }
+    const entries: Bundle['entries'] = [];
+    let used = 0;
+    for (const g of groups) {
+      if (g.size === 0) continue;
+      for (const entry of selectBundle(g, now, budget - used, { drill: settings.drill }, kindLookup).entries) {
+        if (entries.length >= MAX_ENTRIES) break;
+        entries.push(entry);
+        used += entrySize(entry, kindLookup);
+      }
+    }
+    return { entries };
+  };
+
   const itemOf = (id: string): LanternItem | null => {
     const e = store.get(id);
     return e ? toItem(e.message, e.env.hops, e.env.receivedAt) : null;
@@ -168,7 +194,7 @@ export async function createLantern(
     },
 
     preparePass(): PassPlan {
-      const bundle = selectBundle(store, env.now(), PASS_BUDGET, { drill: settings.drill }, kindLookup);
+      const bundle = selectGrouped(PASS_BUDGET, true);
       if (bundle.entries.length === 0) return { frames: [], messageCount: 0, messageIds: [] };
       const frames = splitFrames(encodeBundle(bundle, kindLookup), env.random(4), settings.frameBytes).map(frameToText);
       return { frames, messageCount: bundle.entries.length, messageIds: bundle.entries.map((e) => e.message.id) };
@@ -204,11 +230,8 @@ export async function createLantern(
     },
 
     pendingUpload() {
-      const now = env.now();
-      const pending: Store = new Map(
-        [...store].filter(([id, e]) => !delivered.has(id) && e.message.expiresAt > now),
-      );
-      const bundle = selectBundle(pending, now, UPLOAD_BUDGET, { drill: settings.drill }, kindLookup);
+      // selectBundle (inside selectGrouped) already drops expired messages.
+      const bundle = selectGrouped(UPLOAD_BUDGET, false);
       if (bundle.entries.length === 0) return null;
       return { bytes: encodeBundle(bundle, kindLookup), ids: bundle.entries.map((e) => e.message.id) };
     },
@@ -227,6 +250,8 @@ export async function createLantern(
         if (!store.has(r.message.id)) added++;
         // A message that came off the gateway has been through at least one hop.
         store = ingest(store, r.message, { hops: 1, receivedAt: now });
+        // It is on the board by definition: never upload it again, and let what is not on the board go first.
+        if (store.has(r.message.id)) delivered.add(r.message.id);
       }
       cursor = nextCursor;
       await commit();

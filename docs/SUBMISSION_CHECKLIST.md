@@ -12,7 +12,7 @@
 Keep this file true. Tick a box only when the thing has been checked, and say how. Last checked: 2026-12-04 (about 14:10 JST) by a Kiro worker, at commit `6a618bd`, from the repo, a fresh clone and the live URL. Unticked items are human items, or not yet verified, or failing.
 
 ## Project
-- [x] Working application built with Kiro. Checked 2026-12-04: `npm run typecheck` and `npm run lint` clean, `npm test` 270 passed and 7 skipped; Kiro use is recorded in `docs/kiro-log.md`.
+- [x] Working application built with Kiro. Checked 2026-12-04: `npm run typecheck` and `npm run lint` clean, `npm test` 270 passed and 7 skipped (280 passed and 7 skipped on 2026-12-05 after the Pass-order fix, PR #18); Kiro use is recorded in `docs/kiro-log.md`.
 - [x] Everything created after 30 October 2026; any pre-existing code disclosed (currently: none). Checked: first commit date is 2026-12-02 (`git log --reverse`). Pre-Kiro drafts (brief, four steering files, README first version, AGENTS.md, LICENSE, .gitignore) are disclosed in the log and README as provenance.
 - [x] Category: Resurrection (stated in README and `.kiro/steering/kiroween.md`)
 
@@ -30,7 +30,7 @@ Keep this file true. Tick a box only when the thing has been checked, and say ho
 - [x] Playwright suite fully green. Checked 2026-12-04: 24 of 24 passed. The demo-gateway test had a race (it asserted the board read before the app made it); it now waits with `expect.poll`, and passed 5 of 5 repeated runs.
 - [ ] Two real phones in airplane mode can exchange messages (human test: `docs/PHONE_TEST.md`). No result exists yet.
 - [x] Simulator runs on a laptop alone. Checked: Two Lanterns e2e (`tests/e2e/two-lanterns.spec.ts`, 10 tests: 5 exchanges, 2 viewports, reduced motion, 2 locales) passed in the run above in Chromium, and the exchange unit tests pass in `npm test`.
-- [ ] Stays online, free, until 29 January 2027 (human: check the Vercel Hobby project and Blob store limits; nothing here can verify the future)
+- [ ] Stays online, free, until 29 January 2027 (human: check the Vercel project and Blob store limits; the account is on Vercel Pro, not Hobby, checked 2026-12-05 with `vercel billing usage`; nothing here can verify the future)
 
 ## Video (human)
 - [ ] Under three minutes (script: `docs/submission/video-script.md`, planned 2:40)
