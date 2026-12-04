@@ -29,7 +29,7 @@ test('with Drill on, finding signal uploads a non-empty bundle once per press', 
   const find = page.getByRole('button', { name: 'Phone A reaches signal: upload to the real board' });
   await expect(find).toBeVisible();
   await find.click();
-  await expect(page.getByText('REAL BOARD (drill only)')).toBeVisible();
+  await expect(page.getByText('LIVE BOARD (practice notices only)')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open the board' })).toHaveAttribute('href', '#/board');
 
   const uploads = calls.filter((c) => c.path === '/api/bundle');

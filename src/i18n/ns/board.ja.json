@@ -40,5 +40,12 @@
   "board.copies": "同じ伝言が{n}件",
   "board.family.drillHint": "練習用の合言葉は「{word}」です。",
   "board.otherLang.show": "ほかの言語の訓練のお知らせをあと{n}件見る",
-  "board.otherLang.hide": "ほかの言語のお知らせを隠す"
+  "board.otherLang.hide": "ほかの言語のお知らせを隠す",
+  "board.reply.to": "返信する",
+  "board.reply.cancel": "やめる",
+  "board.reply.quote": "返信先：{kind}（{name}）",
+  "board.reply.yours": "あなたの返信",
+  "board.otherLang.showFamily": "ほかの言語の訓練の伝言をあと{n}件見る",
+  "board.otherLang.hideFamily": "ほかの言語の伝言を隠す",
+  "board.family.foundGrouped": "{n}件のメッセージを開きました（重複をまとめて{k}件）"
 }

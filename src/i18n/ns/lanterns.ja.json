@@ -65,7 +65,7 @@
   "lanterns.drill.loaded.one": "訓練の火を1件、スマホAに追加しました。",
   "lanterns.list.new": "新着",
   "lanterns.gateway.why": "デモから本物のメッセージが投稿されることはありません。本物の伝言板を試すには訓練モードをオンにしてください。",
-  "lanterns.board.real": "本物の伝言板（訓練のみ）",
+  "lanterns.board.real": "本物の伝言板（練習のお知らせのみ）",
   "lanterns.real.note": "訓練（DRILL）の火を、公開中の伝言板に送ります。このデモから本物のメッセージが送られることはありません。",
   "lanterns.real.find.a": "スマホAが電波の届く所に着いた：本物の伝言板に送る",
   "lanterns.real.find.b": "スマホBが電波の届く所に着いた：本物の伝言板に送る",
@@ -89,5 +89,11 @@
   "lanterns.ghost.passB": "スマホBが火を持っています。「スマホAへ渡す」を押してください。",
   "lanterns.ghost.doneSignal": "{phone}に届きました（1回経由）。次は「スマホAが電波の届く所に着いた」を押して、伝言板へ送りましょう。",
   "lanterns.ghost.board": "伝言板に届きました。「伝言板を開く」を押して、onibi-demo を調べてみましょう。",
-  "lanterns.list.deliveredReal": "伝言板に届け済み（訓練）"
+  "lanterns.list.deliveredReal": "伝言板に届け済み（訓練）",
+  "lanterns.road.badge": "経由 {n}",
+  "lanterns.next.signal": "次へ：スマホAが電波の届く所に着いた ↓",
+  "lanterns.list.carriedOthers": "伝言板から預かった、ほかの家族あての封印された伝言 {n}件も運んでいます。読めるのはその家族だけです。",
+  "lanterns.list.carriedOthers.one": "伝言板から預かった、ほかの家族あての封印された伝言 1件も運んでいます。読めるのはその家族だけです。",
+  "lanterns.list.carriedShow": "表示する",
+  "lanterns.list.carriedHide": "隠す"
 }

@@ -4,7 +4,7 @@ import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, t
 import { createGatewayClient, type GatewayClient } from '../../app/gatewayClient';
 import { hrefFor } from '../../app/router';
 import { syncLantern, syncMessage } from '../../app/sync';
-import { loadNotices, type Notice } from '../board/model';
+import { groupSame, loadNotices, scriptOf, type Notice } from '../board/model';
 import { createLantern } from '../../app/engine';
 import type { Lantern, LanternItem } from '../../app/engine.types';
 import { LanternProvider, useLantern, useLanternItems, useLanternSettings } from '../../app/LanternContext';
@@ -192,8 +192,10 @@ function Viewfinder({ reduced }: { reduced: boolean }) {
 }
 
 function Phone({
-  side, address, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary, anchor, realIds,
+  side, address, phase, shown, busy, onPass, locale, reduced, bothEmpty, primary, anchor, realIds, caughtIds,
 }: {
+  /** Flames that reached this phone by a pass in this demo. Anything else not written here came off the live board. */
+  caughtIds: ReadonlySet<string>;
   side: Side;
   address: string;
   /** Flames this phone really delivered to the live board (not the simulated strip). */
@@ -224,8 +226,15 @@ function Phone({
   // While a pass is arriving, the phone keeps what it held until the flame has crossed: nothing looks delivered early.
   const [held, setHeld] = useState<LanternItem[] | null>(null);
   useEffect(() => setHeld(receiving ? (h) => h ?? items : null), [receiving, items]);
-  const shownItems = held ?? items;
-  const lit = shownItems.length > 0;
+  const listed = held ?? items;
+  const lit = listed.length > 0;
+  // What the demo put on this phone, apart from what it only carries for strangers.
+  // Taken off the board by a sync: neither written here nor caught by a pass. Known at once, even mid-sync.
+  const fromBoard = (i: LanternItem) => !i.mine && !caughtIds.has(i.id);
+  const shownItems = listed.filter((i) => !fromBoard(i));
+  const carried = listed.length - shownItems.length;
+  const [showCarried, setShowCarried] = useState(false);
+  const carriedId = useId();
 
   return (
     // A phone: a dark body with a speaker slot; its screen is lit only by the lantern at the top.
@@ -320,6 +329,21 @@ function Phone({
                 <ItemRow key={i.id} item={i} locale={locale} fresh={fresh.has(i.id)} real={realIds.has(i.id)} />
               ))}
             </ul>
+          )}
+          {carried > 0 && (
+            <div className="flex flex-col gap-2 rounded-xl border border-dashed border-bone/30 p-2">
+              <p className="text-sm">{tn('lanterns.list.carriedOthers', carried)}</p>
+              <Button variant="quiet" className="px-2! text-sm" aria-expanded={showCarried} aria-controls={carriedId} onClick={() => setShowCarried((v) => !v)}>
+                {showCarried ? t('lanterns.list.carriedHide') : t('lanterns.list.carriedShow')}
+              </Button>
+              {showCarried && (
+                <ul id={carriedId} className="flex flex-col gap-2">
+                  {listed.filter(fromBoard).map((i) => (
+                    <ItemRow key={i.id} item={i} locale={locale} fresh={false} real={false} />
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
 
@@ -499,7 +523,11 @@ function RealBody({
         <p className="text-sm text-bone/70">{notices === null ? t('lanterns.real.boardUnknown') : t('lanterns.board.empty')}</p>
       ) : (
         <ul className="flex flex-col gap-2" data-testid="real-board">
-          {notices.map((n) => {
+          {/* A preview: identical copies as one row, the reader's language first, at most four. The board has the rest. */}
+          {groupSame(notices)
+            .sort((x, y) => Number(scriptOf(y.item.text) === locale) - Number(scriptOf(x.item.text) === locale))
+            .slice(0, 4)
+            .map(({ item: n, count }) => {
             const kind = kindById(n.kind);
             return (
               <li key={n.id} className="flex gap-2 rounded-xl border border-white/10 p-2 text-sm">
@@ -509,6 +537,7 @@ function RealBody({
                   <span className="block font-mono text-xs text-bone/70">
                     {n.drill && `${t('lanterns.mode.drill')} · `}
                     {n.place}
+                    {count > 1 && ` · ×${count}`}
                   </span>
                 </span>
               </li>
@@ -643,6 +672,12 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
   const [passed, setPassed] = useState(false);
   const [onBoard, setOnBoard] = useState(false);
   const [realIds, setRealIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [caught, setCaught] = useState<Record<Side, ReadonlySet<string>>>(() => ({ a: new Set(), b: new Set() }));
+  useEffect(() => {
+    if (phase.kind !== 'done' || phase.addedIds.length === 0) return;
+    const to = other(phase.from);
+    setCaught((prev) => ({ ...prev, [to]: new Set([...prev[to], ...phase.addedIds]) }));
+  }, [phase]);
   useEffect(() => {
     if (phase.kind === 'done') setPassed(true);
   }, [phase.kind]);
@@ -668,6 +703,7 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
   const anchorB = useRef<HTMLDivElement>(null);
   const [anchors] = useState(() => ({ a: anchorA, b: anchorB }));
   const sendingSide = phase.kind === 'running' ? phase.from : undefined;
+  const showNext = step === 'signal' && !onBoard && drill && !gateway;
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="two-lanterns-h">
@@ -690,19 +726,34 @@ export function TwoLanternsSection({ gateway, client }: { gateway?: GatewayPort;
       {!lanterns && !loadError && <p role="status">{t('lanterns.loading')}</p>}
       {lanterns && (
         <>
+          {/* On a narrow screen the signal panel sits below both phones. At that step the Load row becomes a jump to it,
+              in the same place, so nothing below moves. */}
           <div className="flex items-center gap-x-4">
-            <Button variant={step === 'load' ? 'primary' : 'quiet'} className={`shrink-0 ${step === 'load' ? 'shadow-[0_0_24px_rgba(127,224,200,0.35)]' : ''}`} onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
-            <p role="status" className="min-w-0 text-sm text-bone/90">{drillNote}</p>
+            <Button variant={step === 'load' ? 'primary' : 'quiet'} className={`shrink-0 ${step === 'load' ? 'shadow-[0_0_24px_rgba(127,224,200,0.35)]' : ''} ${showNext ? 'max-lg:hidden' : ''}`} onClick={() => void loadDrill()}>{t('lanterns.drill.load')}</Button>
+            <p role="status" className={`min-w-0 text-sm text-bone/90 ${showNext ? 'max-lg:sr-only' : ''}`}>{drillNote}</p>
+            {showNext && (
+              <Button
+                className="shadow-[0_0_24px_rgba(127,224,200,0.35)] lg:hidden"
+                onClick={() => {
+                  const el = document.getElementById('signal-strip');
+                  const reducedNow = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                  el?.scrollIntoView({ behavior: reducedNow ? 'auto' : 'smooth', block: 'start' });
+                  el?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus({ preventScroll: true });
+                }}
+              >
+                {t('lanterns.next.signal')}
+              </Button>
+            )}
           </div>
           {/* Top padding leaves room for the road's crest and the HOP counter above the phones. */}
           <div ref={stage} data-sending={sendingSide} className="onibi-stage relative grid items-start gap-x-3 gap-y-4 pt-16 sm:gap-x-10 sm:pt-24 lg:gap-x-20">
             <NightTown />
             {(['a', 'b'] as const).map((side) => (
               <LanternProvider key={side} lantern={lanterns[side]}>
-                <Phone side={side} address={lanterns[side].identity.address} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === holder} anchor={anchors[side]} realIds={realIds} />
+                <Phone side={side} address={lanterns[side].identity.address} phase={phase} shown={shown} busy={busy} onPass={(s) => void pass(s)} locale={locale} reduced={reduced} bothEmpty={bothEmpty} primary={step === 'pass' && side === holder} anchor={anchors[side]} realIds={realIds} caughtIds={caught[side]} />
               </LanternProvider>
             ))}
-            <div className="relative col-span-2 min-w-0 rounded-2xl bg-night lg:col-span-1">
+            <div id="signal-strip" className="relative col-span-2 min-w-0 scroll-mt-4 rounded-2xl bg-night lg:col-span-1">
               <GatewayStrip
                 lanterns={lanterns}
                 gateway={gateway}

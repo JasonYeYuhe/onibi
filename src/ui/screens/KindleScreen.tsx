@@ -150,9 +150,16 @@ export function KindleScreen() {
       </fieldset>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="kindle-body" className="text-lg font-semibold">
-          {t('kindle.body')}
-        </label>
+        {/* The counters sit above the box, so the button that stays in view never covers them. */}
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <label htmlFor="kindle-body" className="text-lg font-semibold">
+            {t('kindle.body')}
+          </label>
+          <div className="flex flex-wrap gap-x-4">
+            <Meter id="kindle-chars" label={t('kindle.chars')} used={chars} limit={LIMITS.bodyChars} />
+            <Meter id="kindle-bytes" label={t('kindle.bytes')} used={bytes} limit={LIMITS.bodyBytes} />
+          </div>
+        </div>
         <textarea
           id="kindle-body"
           rows={3}
@@ -163,10 +170,6 @@ export function KindleScreen() {
           aria-invalid={tooLong}
           className="rounded-xl border border-bone/40 bg-night p-3 text-base"
         />
-        <div className="flex flex-wrap gap-x-6">
-          <Meter id="kindle-bytes" label={t('kindle.bytes')} used={bytes} limit={LIMITS.bodyBytes} />
-          <Meter id="kindle-chars" label={t('kindle.chars')} used={chars} limit={LIMITS.bodyChars} />
-        </div>
         {/* The byte note matters only near the limit (Japanese counts three bytes a character). */}
         {counterLevel(bytes, LIMITS.bodyBytes) !== 'ok' && <p className="text-sm text-bone/70">{t('kindle.bytes.note')}</p>}
       </div>

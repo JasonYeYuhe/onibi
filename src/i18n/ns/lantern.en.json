@@ -29,5 +29,10 @@
   "lantern.sig.valid": "Signature valid",
   "lantern.sig.invalid": "Signature not valid",
   "lantern.carried": "Carried, not yet delivered",
-  "lantern.delivered": "Delivered to the board"
+  "lantern.delivered": "Delivered to the board",
+  "lantern.others": "Carrying {n} sealed messages for other families",
+  "lantern.others.one": "Carrying 1 sealed message for another family",
+  "lantern.others.why": "This phone took them from the board, or from another phone, to pass them on. Only the family with the passphrase can read them.",
+  "lantern.others.show": "Show them",
+  "lantern.others.hide": "Hide them"
 }
