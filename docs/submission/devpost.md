@@ -59,7 +59,7 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 ## Accomplishments
 
 - A complete loop in one app: kindle, pass, catch, carry, deliver, look up, reply.
-- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-04 at `6a618bd`: 270 passed, 7 skipped (Blob tests that need a token), plus 24 Playwright tests, all passing.
+- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-05 (PR #18): 280 passed, 7 skipped (Blob tests that need a token), plus 24 Playwright tests, all passing.
 - Two Lanterns: two virtual phones in one tab that pass messages through real QR pixels and the production decoder, so a judge needs only a laptop.
 - Two Lanterns can also upload its DRILL flames to the real gateway and open the real board, and a public demo passphrase (`onibi-demo`) opens a sealed drill flame there, so a judge can try the whole loop (write, pass, deliver, look up, reply on the board; the reply's walk back to a phone needs real phones) without a second phone.
 - Honest by design: an independent review found a sync line that called pulled sealed messages "replies"; the wording now says "picked up N sealed flames to carry".

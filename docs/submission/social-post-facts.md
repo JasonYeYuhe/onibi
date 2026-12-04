@@ -19,7 +19,7 @@ Rules from docs/SUBMISSION_CHECKLIST.md: the public post must start with `#Kirow
 - Limits: 360 bytes of text per message, frame at most 640 bytes, QR version 19 (93 modules) for a maximum frame.
 
 ## Build facts (as of 2026-12-04, commit `6a618bd`)
-- `npm test`: 270 passed, 7 skipped (Blob tests that need a token), 34 test files ran.
+- `npm test`: 280 passed, 7 skipped (Blob tests that need a token), 35 test files ran (2026-12-05, PR #18).
 - 15 numbered correctness properties tested with fast-check (P1 to P15), in 9 `*.pbt.test.ts` files with 76 passing cases; 24 Playwright tests, all passing.
 - 5 message kinds (`safe`, `need`, `notice`, `reply`, `roadclosed`); `roadclosed` was added through the kind kit.
 - Four custom agents in `.kiro/agents/`, six hook files in `.kiro/hooks/` (plus the hooks inside the `onibi-builder` agent, which are the ones kiro-cli runs), three specs plus five kind specs, seven steering files. All 45 spec tasks are ticked after a drift check (11 had been unticked for work that existed, 9 finished tasks had no spec).
