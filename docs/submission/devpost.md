@@ -59,7 +59,7 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 ## Accomplishments
 
 - A complete loop in one app: kindle, pass, catch, carry, deliver, look up, reply.
-- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-03: 264 passed, 7 skipped (Blob tests that need a token), plus 18 Playwright tests (17 passing, 1 failing at the time of writing; see README).
+- A pure core with 15 numbered correctness properties tested with fast-check; `npm test` on 2026-12-04 at `f0e0eb8`: 270 passed, 7 skipped (Blob tests that need a token), plus 24 Playwright tests, all passing.
 - Two Lanterns: two virtual phones in one tab that pass messages through real QR pixels and the production decoder, so a judge needs only a laptop.
 - Two Lanterns can also upload its DRILL flames to the real gateway and open the real board, and a public demo passphrase (`onibi-demo`) opens a sealed drill flame there, so a judge can try the whole loop (write, pass, deliver, look up, reply on the board; the reply's walk back to a phone needs real phones) without a second phone.
 - Honest by design: an independent review found a sync line that called pulled sealed messages "replies"; the wording now says "picked up N sealed flames to carry".
@@ -72,7 +72,7 @@ The idea, `docs/BRIEF.md` and the first four steering files were drafted before 
 - Property tests found their strongest bug in the test's own comparator (P10) and in a platform difference (`cbor-x` byte strings differ between browser and Node); an agent audit found what the tests never asked about. See the write-up.
 - A written brief per worker and one owner per file made parallel agents safe.
 - A guard hook that the model never sees is weak; a generation hook is strong.
-- Automated tests did not see everything: a stranger review of screenshots found five P1 problems (a dishonest sync line among them) that 276 tests missed.
+- Automated tests did not see everything: a stranger review of screenshots found five P1 problems (a dishonest sync line among them) that the 276 tests of that day missed.
 - An agent's statements about the repo need checking like anyone's: `demo-director` gave a wrong commit hash as fact.
 
 ## What's next

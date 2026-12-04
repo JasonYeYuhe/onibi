@@ -16,7 +16,7 @@ Profile: CPU 4x slowdown (`Emulation.setCPUThrottlingRate`), "Fast 3G" (`Network
 | icons (4 PNG + SVG) | 15,166 | 13,236 |
 | index.html, manifest, sw.js, workbox-*.js | 18,829 | 7,088 |
 
-Precache: 21 entries, 1,494 KiB (the WASM is about 63 % of it).
+Precache: 21 entries, about 1,520 KiB on 2026-12-04 (the WASM is about 63 % of it).
 
 ## Change made
 

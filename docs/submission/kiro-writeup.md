@@ -67,7 +67,7 @@ Seven files in `.kiro/steering/`. Always on: `product.md`, `tech.md`, `structure
 
 ## Property-based testing
 
-Fifteen properties from `docs/BRIEF.md` section 6, written into the spec design and implemented in `*.pbt.test.ts` with fast-check (9 files, 76 passing cases, 30 of them the per-kind cases of P15; run counts are fast-check's default of 100 unless a test sets `numRuns`). `npm test` on 2026-12-03 at commit `96f7878`: 264 passed, 7 skipped. The frame-size setting added a property file of its own, `src/core/framing.sizes.pbt.test.ts`.
+Fifteen properties from `docs/BRIEF.md` section 6, written into the spec design and implemented in `*.pbt.test.ts` with fast-check (9 files, 76 passing cases, 30 of them the per-kind cases of P15; run counts are fast-check's default of 100 unless a test sets `numRuns`). `npm test` on 2026-12-04 at commit `f0e0eb8`: 270 passed, 7 skipped. The frame-size setting added a property file of its own, `src/core/framing.sizes.pbt.test.ts`.
 
 - Most properties (P1 to P4, P6, P7, P13) passed first time with no counterexample. A note worth keeping: P3 (eviction commutes with merge) only holds if a message's content is a pure function of its ID, so the generator builds messages that way. (log: 2026-12-02 night, core-b)
 - P10 comparator story: P10 produced shrunk counterexamples (two `safe` messages with createdAt 0 and 1). They were bugs in the test's own comparator, where the sign was inverted twice, not in the code. (log: 2026-12-02 night, core-a)
